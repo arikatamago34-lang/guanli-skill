@@ -1,0 +1,18 @@
+# Local settings, browser profiles and project files
+SkillHub/data/
+SkillHub/build/
+**/__pycache__/
+*.py[cod]
+*.log
+*.sqlite*
+*.nupkg
+*.zip
+*.exe
+*.dll
+*.pdb
+SkillHub/release.png
+SkillHub/WebView2.*.txt
+.env
+.env.*
+.vscode/
+.idea/

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.hub-media.local; media-src 'self' blob: https://*.hub-media.local; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Skill Hub</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="inspector.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="director.css">
+<body>
+<aside id="nav" aria-label="主导航"></aside>
+<main>
+<header>
+ <div id="bar"></div>
+ <div class="search"><span id="lens"></span><input id="q" aria-label="搜索技能" placeholder="搜索套件、技能，或描述你想做的事" autocomplete="off"><button id="erase" data-act="clear" aria-label="清除搜索">/</button></div>
+ <div id="tools"></div>
+</header>
+<div id="scroll">
+ <div id="page"><div id="results" aria-live="polite">正在读取本机技能…</div></div>
+</div>
+<footer id="tray" hidden></footer>
+<nav id="compact" aria-label="快捷导航"></nav>
+</main>
+<button id="shade" data-act="dismiss" aria-label="收起简介" hidden></button>
+<aside id="inspector" aria-label="简介、标签与备注" hidden></aside>
+<dialog id="pop"></dialog>
+<div role="status" id="toast"></div>
+<script src="families.js"></script>
+<script src="overview.js"></script>
+<script src="examples.js"></script>
+<script src="inspector.js"></script>
+<script src="studio.js"></script>
+<script src="director.js"></script>
+<script src="app.js"></script>
+</body></html>

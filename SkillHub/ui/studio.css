@@ -1,0 +1,65 @@
+.glStudio{padding-bottom:20px;overflow-wrap:anywhere}
+.glStudio .toolbar h1{font-size:1.8rem}
+.glFlow,.glHeading,.glSegments,.glInfo{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.glFlow{margin:10px 0}
+.glFlow select{max-width:100%;font-size:.8125rem;padding:6px 9px}
+.glFlow .line,.glFlow .solid{min-height:35px}
+.glHeading{margin:28px 0 13px;font-size:1.1rem}
+.glHeading small{font-weight:400}
+.glPrompt,.glPlan,.glTile{background:var(--bg-cell);box-shadow:var(--shadow);border-radius:18px}
+.glPrompt{padding:14px 18px 7px}
+.glPrompt:focus-within{box-shadow:0 0 0 2px var(--accent)}
+#glTopic{border:none;outline:0;background:transparent;font-size:1rem;line-height:1.65;min-height:80px;padding:6px}
+.glHints{gap:2px;margin:14px 4px}
+.glHints small{margin-right:10px}
+.glPlan{padding:15px 19px;margin-bottom:13px}
+.glPlan .glFlow:first-child{margin-top:0}
+.glPlan .glFlow:last-child{margin-bottom:0}
+.glPlan p{margin:5px 0;font-size:.9rem;line-height:1.72;white-space:pre-wrap}
+.glIdea,.glSub,.glPlan small{color:var(--label-2)}
+.glSub{margin:12px 0 18px}
+.glSkill,.glFilter,.glBadge{color:var(--accent-text);font-size:.8125rem;min-height:30px;background:var(--bg-grouped);border-radius:9px;padding:4px 9px}
+.glBadge{min-height:0;background:var(--selection);font-size:.75rem}
+.glFilter{color:var(--label-2);background:var(--bg-cell);border:1px solid var(--border)}
+.glFilter.on,.glSkill:hover{background:var(--selection);color:var(--accent-text)}
+.glSegments{gap:3px;border-radius:11px;background:var(--fill-2);padding:3px;width:fit-content;flex-wrap:nowrap}
+.glSegments button{font-size:.875rem;min-width:94px}
+.glSegments .current{background:var(--bg-cell);font-weight:600;box-shadow:0 1px 3px #0002}
+.glLinks{margin:5px 0 17px}
+.glLinks button{padding:6px 12px;background:var(--bg-cell);box-shadow:var(--shadow)}
+.glLinks button:hover{background:var(--selection)}
+.glGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.glTile{overflow:hidden}
+.glTile.chosen{box-shadow:0 0 0 2px var(--accent)}
+.glThumb,.glPicture,.glWords{width:100%;display:block;aspect-ratio:16/9;background:var(--fill-2);position:relative;overflow:hidden;padding:0;border-radius:0}
+.glThumb:focus-visible{outline-offset:-4px}
+.glPicture img{width:100%;height:100%;object-fit:cover;display:block}
+.glWords{padding:16px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--selection);color:var(--accent-text);font-size:1rem}
+.glWords b{font-size:1.55rem;margin-bottom:6px;overflow-wrap:anywhere}
+.glViewer{margin-bottom:12px}
+.glViewer .glPicture:not(.glCrop){aspect-ratio:auto;background:none}
+.glFull img,.glLarge{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:12px}
+.glViewer .glCrop img{max-height:none;border-radius:0}
+dialog.glDetail{width:min(740px,93vw)}
+.glDetail p{margin-top:7px}
+.glPlay{position:absolute;bottom:10px;right:10px;background:#0008;border-radius:50%;color:white;padding:5px}
+.glInfo{padding:10px 14px;flex-wrap:nowrap;gap:6px}
+.glName{flex:1;min-width:0;text-align:left;display:block;padding:3px}
+.glName small{font-size:.75rem}
+.glName strong{display:block;margin-top:2px;line-height:1.4;font-size:.92rem}
+.glCheck{color:var(--accent-text);background:var(--fill-2);padding:7px;border-radius:50%}
+.glCheck.on{color:#fff;background:var(--accent-fill)}
+.glMore{text-align:center;margin:24px auto}
+.glField{display:block;padding:0;background:none;margin:12px 0;cursor:auto}
+.glField textarea,.glField input{margin-top:6px}
+@container (min-width:1160px){.glGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:810px){.glGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+@container (max-width:530px){
+ .glGrid{gap:11px}.glInfo{padding:7px;gap:2px}.glName strong{font-size:.83rem}.glName small{font-size:.6875rem}.glWords{font-size:.75rem;padding:5px}.glWords b{font-size:1rem}
+ .glSegments{width:100%}.glSegments button{flex:1;min-width:0;font-size:.8125rem;padding:5px}
+ .glFlow{gap:6px}.glFlow select{max-width:142px}.glPrompt,.glPlan{padding:12px}
+ .glLinks button{padding:5px 9px}.glLinks{gap:6px}
+ .glHeading{font-size:1rem}
+ #tray:has([data-act=gl-handoff]) button{font-size:.75rem;padding:7px}
+}
+@container (max-width:360px){.glGrid{grid-template-columns:minmax(0,1fr)}.glSegments button{font-size:.75rem}}
