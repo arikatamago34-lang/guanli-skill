@@ -12,10 +12,10 @@
 
 1. 从上方下载完整包，将整个文件夹解压到个人可写的固定位置。GitHub 的 Source code 压缩包不含桌面程序。
 2. 双击 `SkillHub\SkillHub.exe` 即可管理本地技能。只用桌面端可跳过后两步。
-3. 在解压目录打开 PowerShell，检查并运行 `.\install.ps1`。它会将 `guanli-skill` 目录联接到当前用户的 Codex 技能目录。安装脚本遇到同名的其他安装会停止并保留原件。
+3. 在解压目录打开终端，检查脚本后运行 `python -I -B install.py`。也可在允许运行脚本的 PowerShell 中使用 `.\install.ps1`。任选一种方式即可。安装程序会将 `guanli-skill` 目录联接到当前用户的 Codex 技能目录。遇到同名的其他安装会停止并保留原件。
 4. 打开一个新的 Codex 对话，输入 **用 guanli-skill**。也可以用 `$guanli-skill` 明确点名。
 
-如果系统限制运行脚本，请遵循本机脚本执行策略，或在确认路径后手动将整个 `guanli-skill` 目录联接到 Codex 的 `skills` 目录。保持它与 `SkillHub` 目录并列。若设置了 `CODEX_HOME`，安装和扫描默认使用该位置。找不到 Python 时，将 `SKILLHUB_PYTHON` 设为可信的 `python.exe` 绝对路径。
+安装后请保留解压目录，保持 `guanli-skill` 与 `SkillHub` 并列。若设置了 `CODEX_HOME`，安装和扫描默认使用该位置。找不到 Python 时，可运行 `py -3 -I -B install.py`，或将 `SKILLHUB_PYTHON` 设为可信的 `python.exe` 绝对路径供桌面端和 PowerShell 安装器使用。
 
 ## 可以这样开始
 
