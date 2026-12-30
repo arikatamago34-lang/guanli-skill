@@ -10,11 +10,13 @@
 
 **给执行安装的 Codex**　请按 [AGENTS.md](AGENTS.md) 安装桌面端和技能两个组件。首选在仓库根目录运行 `.\setup.ps1 -InstallDependencies`，由程序取得最新正式版并核验。只复制技能子目录会缺少桌面端和本地接口。
 
-[下载 Windows x64 完整包](https://github.com/arikatamago34-lang/guanli-skill/releases/latest/download/guanli-skill-3.1.0-windows-x64.zip)　·　[正式版与校验文件](https://github.com/arikatamago34-lang/guanli-skill/releases/latest)　·　[使用手册](SkillHub/使用说明.md)　·　[构建与验收](BUILD.md)
+[下载 Windows x64 完整包](https://github.com/arikatamago34-lang/guanli-skill/releases/latest/download/guanli-skill-3.1.1-windows-x64.zip)　·　[正式版与校验文件](https://github.com/arikatamago34-lang/guanli-skill/releases/latest)　·　[使用手册](SkillHub/使用说明.md)　·　[构建与验收](BUILD.md)
 
 安装完成后，桌面会出现 **Skill Hub**。打开一个新的 Codex 对话，输入 **用 $guanli-skill**。初次打开会自动扫描技能并显示向导。需要本机 Codex 有下载、写入和启动程序的权限，系统有时会请你确认。
 
 ![技能库把 19 个演示条目整理成 6 个套件和 4 项独立技能](docs/library.png)
+
+**3.1.1**　若 GitHub 对匿名请求限流，安装与更新会从正式版网页读取附件摘要，继续校验 ZIP 和校验文件。
 
 ## 从想法到作品
 

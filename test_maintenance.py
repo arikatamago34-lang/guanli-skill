@@ -197,6 +197,28 @@ class ReleaseTests(Sandbox):
                 m.download_update(folder)
             self.assertFalse((folder / f"guanli-skill-{self.version}").exists())
 
+    def test_rate_limit_uses_official_asset_page_and_validates_each_digest(self):
+        self.publish()
+        base = f"https://github.com/{m.REPO}/releases"
+        html = "".join('<li><a href="' + a["browser_download_url"].removeprefix("https://github.com")
+                       + '">' + a["name"] + '</a><span>' + a["digest"] + '</span></li>'
+                       for a in self.metadata["assets"])
+        def web(url):
+            if url == m._RELEASE:
+                raise m.HTTPError(url, 403, "rate limit", {}, None)
+            if url == base + "/latest":
+                result = io.BytesIO()
+                result.geturl = lambda: base + "/tag/v" + self.version
+                return result
+            if url == base + "/expanded_assets/v" + self.version:
+                return io.BytesIO(html.encode())
+            return self.fetch(url)
+        with patch.object(m, "_request", side_effect=web):
+            self.assertTrue(m.download_update(self.root).is_dir())
+            html = html.replace(self.metadata["assets"][1]["digest"], "missing")
+            with self.assertRaises(ValueError):
+                m.latest_release()
+
     def test_unsafe_archive_entries_rejected(self):
         link = ZipInfo("link")
         link.external_attr = (stat.S_IFLNK | 0o777) << 16

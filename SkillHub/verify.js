@@ -19,7 +19,7 @@ async function verifyRelease(){
    action('start','all');
    const initialUpkeep={...upkeep};
    action('maintenance');
-   assert($('upkeep').textContent.includes('3.1.0'),'maintenance version');
+   assert($('upkeep').textContent.includes('3.1.1'),'maintenance version');
    // Simulate responses only. Never start a real maintenance job in a test.
    upkeep.current='check';
    maintenanceReply({action:'check',ok:true,latest:'3.2.0',available:true,message:'有更新'});

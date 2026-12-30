@@ -20,11 +20,12 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 import urllib.request
+from urllib.error import HTTPError, URLError
 import uuid
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 REPO = "arikatamago34-lang/guanli-skill"
 _RELEASE = f"https://api.github.com/repos/{REPO}/releases/latest"
 _VERSION = r"(?:0|[1-9][0-9]{0,7})(?:\.(?:0|[1-9][0-9]{0,7})){2}"
@@ -275,12 +276,49 @@ def _version(value):
     return tuple(map(int, value.split(".")))
 
 
+def _public_release():
+    # The anonymous REST API has a shared quota. A public release displays the
+    # same upload digests in GitHub's own asset list, independent of release notes.
+    base = f"https://github.com/{REPO}/releases"
+    with _request(base + "/latest") as page:
+        url = page.geturl()
+    match = re.fullmatch(re.escape(base) + r"/tag/v(" + _VERSION + r")", url)
+    _require(match, "无法核对 GitHub 正式发布页。")
+    version = match[1]
+    tag = "v" + version
+    with _request(base + "/expanded_assets/" + tag) as response:
+        content = response.read(2 * _BLOCK + 1)
+    _require(len(content) <= 2 * _BLOCK, "附件列表过大。")
+    html = content.decode("utf8")
+    assets = []
+    for suffix in (".zip", ".zip.sha256"):
+        name = "guanli-skill-" + version + "-windows-x64" + suffix
+        address = base + "/download/" + tag + "/" + name
+        token = 'href="' + urlsplit(address).path + '"'
+        _require(html.count(token) == 1, "找不到唯一的正式发布附件。")
+        row = html.split(token, 1)[1].split("</li>", 1)[0]
+        values = set(re.findall(r'sha256:[0-9a-f]{64}(?![0-9a-f])', row))
+        _require(len(values) == 1, "无法从发布页确认附件 SHA-256。")
+        assets.append(dict(name=name, state="uploaded", digest=values.pop(),
+                           browser_download_url=address))
+    return {"tag_name": tag, "draft": False, "prerelease": False, "assets": assets,
+            "_public_asset_page": True}
+
+
 def latest_release() -> dict:
-    with _request(_RELEASE) as response:
-        payload = response.read(2 * _BLOCK + 1)
+    try:
+        with _request(_RELEASE) as response:
+            payload = response.read(2 * _BLOCK + 1)
+    except HTTPError as exc:
+        if exc.code not in (403, 429, 500, 502, 503, 504):
+            raise
+        return _public_release()
+    except (TimeoutError, URLError):
+        return _public_release()
     _require(len(payload) <= 2 * _BLOCK, "发布信息超出大小限制。")
     metadata = json.loads(payload)
     _tag(metadata)
+    metadata.pop("_public_asset_page", None)
     return metadata
 
 
@@ -297,14 +335,16 @@ def _asset(metadata, name, directory, limit):
     matches = [a for a in metadata.get("assets", []) if a.get("name") == name]
     _require(len(matches) == 1, f"官方发布包缺少唯一的 {name} 附件。")
     asset = matches[0]
+    expected = asset.get("size")
+    public = metadata.get("_public_asset_page") is True and expected is None
     _require(asset.get("state") == "uploaded" and asset.get("browser_download_url") == url and
-             isinstance(asset.get("size"), int) and 0 < asset["size"] <= limit and
+             (public or (isinstance(expected, int) and 0 < expected <= limit)) and
              re.fullmatch(r"sha256:[0-9a-f]{64}", asset.get("digest") or ""),
              f"官方附件信息不完整：{name}")
     dest = directory / name
     with _request(url) as src, dest.open("xb") as out:
-        size, digest = _copy(src, out, asset["size"])
-    _require(size == asset["size"] and asset["digest"] == "sha256:" + digest,
+        size, digest = _copy(src, out, limit if public else expected)
+    _require((public or size == expected) and size > 0 and asset["digest"] == "sha256:" + digest,
              f"GitHub 附件校验不符：{name}")
     return dest
 

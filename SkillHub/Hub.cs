@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("3.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("3.1.1.0")]
 [assembly:System.Reflection.AssemblyProduct("Skill Hub")]
 
 partial class Hub:Form {
