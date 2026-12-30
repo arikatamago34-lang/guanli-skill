@@ -2,7 +2,7 @@
 // Drafts stay in this window. The shared library is written only by Save / Restore.
 const directorUI = (()=>{
  let projects=null, loadingList=null, listError='', pendingSave=false;
- let board=null, historical=null, dirty=false, position=0, tab='shots', materialPage=0, filter='', suggested=null, finding=false, serial=0;
+ let board=null, historical=null, dirty=false, position=0, tab='article', materialPage=0, filter='', suggested=null, finding=false, serial=0;
  const current=()=>historical||board;
  const shot=()=>current()?.shots[position];
  const pad=n=>String(n).padStart(2,'0');
@@ -11,8 +11,11 @@ const directorUI = (()=>{
    return (sec>=3600?pad(Math.floor(sec/3600))+':':'')+pad(Math.floor(sec/60)%60)+':'+pad(sec%60)+(ms%1000?'.'+String(ms%1000).padStart(3,'0').replace(/0+$/,''):'');
  };
  const uid=()=>crypto.randomUUID().replaceAll('-','').slice(0,16);
- const freshShot=()=>({id:uid(),title:'',duration:5,styles:[],purpose:'',visual:'',camera:'',voice:'',subtitle:'',sound:'',transition:'',materials:'',skill:'',notes:''});
- const freshBoard=()=>({id:'',version:0,title:'',brief:'',script:'',dialogue:'',captions:'',art:'',sound:'',review:'',notes:'',skills:[],shots:[freshShot()]});
+ const freshShot=()=>({id:uid(),title:'',duration:5,styles:[],purpose:'',source:'',visual:'',camera:'',voice:'',subtitle:'',sound:'',transition:'',materials:'',skill:'',notes:''});
+ const freshBoard=()=>({id:'',version:0,title:'',article:'',thesis:'',discussion:'',brief:'',script:'',dialogue:'',captions:'',art:'',sound:'',review:'',notes:'',skills:[],shots:[]});
+ const hasArticle=p=>[p?.article,p?.thesis,p?.discussion].some(value=>value?.trim());
+ const initialTab=p=>!p||hasArticle(p)||!p.shots.length?'article':'shots';
+ const articleCount=text=>[...(text||'').replace(/\s/g,'')].length.toLocaleString('zh-CN')+' 字';
  const btn=(a,label,symbol='',cls='',v='',disabled=false,hint='')=>`<button type="button" data-d-act="${a}" data-d-val="${esc(v)}" class="${cls}" title="${esc(hint||label)}" aria-label="${esc(hint||label)}" ${disabled?'disabled':''}>${symbol?icon(symbol,16):''}${esc(label)}</button>`;
  const chips=(row)=>row.styles.map(id=>styleAt(id)?.title||id).join('、');
  function timings(arr){
@@ -26,7 +29,7 @@ const directorUI = (()=>{
  }
  function resetGallery(){serial++;suggested=null;filter='';finding=false;materialPage=0}
  function resetDraft(project){
-   board=project;historical=null;position=0;dirty=false;tab='shots';resetGallery();
+   board=project;historical=null;position=0;dirty=false;tab=initialTab(project);resetGallery();
  }
  function status(){
    if(pendingSave)return '正在保存…';
@@ -48,25 +51,40 @@ const directorUI = (()=>{
  }
  function library(query){
    const hits=(projects||[]).filter(x=>(x.title+' '+x.id).toLowerCase().includes(query.toLowerCase()));
-   return `<div class="toolbar"><div><h1>导演工作台</h1><p>从第一版文案到逐镜审片，随时回看每一次保存。</p></div><div class="flex wrap">
+   return `<div class="toolbar"><div><h1>导演工作台</h1><p>先在当前对话里和 GPT 讨论全文。文章定稿后，再安排文案、分镜和风格。</p></div><div class="flex wrap">
      ${btn('refresh','','refresh','', '',false,'刷新项目')+btn('new','新建项目','plus','solid')}</div></div>
      ${board?`<div class="dNotice">${esc(board.title||'未命名项目')} · ${status()} ${btn('back','返回编辑','','line')}</div>`:''}
      ${listError?`<p class="dNotice">${esc(listError)} ${btn('refresh','重试','','line')}</p>`:
        !projects?'<p class="glSub">正在读取本机项目…</p>':
        hits.length?`<h2 class="dHeading">${query?'搜索结果':'我的项目'} <small>${hits.length}</small></h2><div class="dLibrary">${hits.map(x=>`<button type="button" class="dProject" data-d-act="load" data-d-val="${esc(x.id)}">
-         <span class="dGlyph">${icon('director',23)}</span><span><strong class="ell">${esc(x.title)}</strong><small>${x.shotCount} 镜 · ${stamp(x.duration)} · 第 ${x.version} 版</small></span><small>${esc(x.updated.slice(0,16).replace('T',' '))}</small>
+         <span class="dGlyph">${icon(x.shotCount?'director':'doc',23)}</span><span><strong class="ell">${esc(x.title)}</strong><small>${x.shotCount?x.shotCount+' 镜 · '+stamp(x.duration):'文字稿'} · 第 ${x.version} 版</small></span><small>${esc(x.updated.slice(0,16).replace('T',' '))}</small>
        </button>`).join('')}</div>`:
        query?'<div class="empty">没有匹配的项目</div>':
-       `<section class="dIntro"><span class="dGlyph">${icon('director',34)}</span>
-       <h2>从一个镜头开始</h2><p>写下故事，安排镜头，再从本机样片中挑选画面与动效。</p>
-       ${btn('new','创建第一份导演稿','plus','solid')}
-       <small>也可以在 Codex 中让 guanli-skill 把已审阅的导演稿保存到这里。</small></section>`}`;
+       `<section class="dIntro"><span class="dGlyph">${icon('doc',34)}</span>
+       <h2>先把故事讲明白</h2><p>写下你想说的事，或者带一篇现成的文章来讨论。</p>
+       ${btn('new','新建文章','plus','solid')}
+       <small>也可以在 Codex 对话中请管家把讨论过的文章保存到这里。</small></section>`}`;
  }
  function field(kind,name,label,placeholder='',height=1,wide=false){
    const record=kind==='shot'?shot():current(), num=name==='duration';
-   const value=esc(name==='skills'?record.skills.join('、'):record[name]);
+   const value=esc(name==='skills'?record.skills.join('、'):(record[name]??''));
    const attr=`data-d-${kind}="${name}" aria-label="${label}" placeholder="${esc(placeholder)}" ${num?'type="number" step="any" min="0" max="86400"':'maxlength="'+(name==='title'&&kind==='project'?200:kind==='shot'?12000:120000)+'"'} ${historical?'readonly':''}`;
    return `<label class="dField ${wide?'dFull':''}"><span>${label}</span>${height===1?`<input class="field" ${attr} value="${value}">`:`<textarea rows="${height}" ${attr}>${value}</textarea>`}</label>`;
+ }
+ function articlePage(){
+   const p=current();
+   return `<div class="dArticleLayout">
+     <div class="dPanel dPaper">
+       <div class="flex dArticleHeader"><label for="dArticle">完整文章</label><small id="dLength" class="push">${articleCount(p.article)}</small></div>
+       <textarea id="dArticle" rows="14" maxlength="120000" data-d-project="article" placeholder="从一个具体的问题或故事开始。读者为什么会关心？什么让他们改变看法？最后，他们能带走什么？" ${historical?'readonly':''}>${esc(p.article||'')}</textarea>
+     </div>
+     <div class="dPanel dArticleNotes">
+       <div class="flex dArticleHeader">${icon('pen',17)}<strong>讨论笔记</strong></div>
+       ${field('project','thesis','核心观点','只记得一句话，你希望读者记住什么？',3)}
+       ${field('project','discussion','讨论记录','哪些地方读不懂？哪一步缺了依据？还有什么需要和 GPT 商量？',5)}
+       <p class="dArticleHint">${historical?'这是历史版本，恢复后可继续编辑。':'保存后点「带到 Codex」，把指令粘贴到当前对话。与 GPT 确认全文后，再讨论导演稿和风格。'}</p>
+     </div>
+   </div>`;
  }
  function overview(){
    const pf=(...args)=>field('project',...args);
@@ -107,7 +125,7 @@ const directorUI = (()=>{
    return `<section class="dPanel"><div class="dRailTitle"><h2>镜头 ${pad(position+1)}</h2><small id="dRange">${timings(arr).times[position]}</small>
      ${historical?'':'<span class="push"></span>'+btn('earlier','前移','','tiny','',!position)+btn('later','后移','','tiny','',position===arr.length-1)+btn('remove','删除','','tiny dRed')}
      </div><div class="dShotHead">${sf('title','镜头名称','例如，开场悬念')+sf('duration','时长（秒）')}</div>
-     <div class="dFields">${sf('purpose','镜头目的','希望观众看到或感受到什么？',1,true)+sf('visual','画面与动作','人物表情、动作及构图',3)+sf('camera','运镜与动效','机位、景别与运动方向',3)}</div>
+     <div class="dFields">${sf('source','对应原文','摘录支撑这个镜头的句子，或写下段落位置。',2)+sf('purpose','镜头目的','这段原文在讲什么？画面如何帮助理解？',2)+sf('visual','画面与动作','人物表情、动作及构图',3)+sf('camera','运镜与动效','机位、景别与运动方向',3)}</div>
      <section class="dStyle"><div class="flex wrap"><h3>本镜头风格</h3>${historical?'':'<span class="push"></span>'+btn('browse','挑选样片','image','line')+btn('suggest','推荐样片','spark','line')}</div>
      ${selected()}${historical||!studio.selection.length?'':btn('reuse','从风格库已选的 '+studio.selection.length+' 项中挑选','','tiny')}</section>
      <div class="dFields">${sf('voice','旁白与台词','口吻、重音、停顿',3)+sf('subtitle','屏幕字幕','镜头内文字',3)+sf('sound','声音','音效与环境声',2)+sf('transition','转场','如何衔接下一镜',2)+sf('materials','所需素材','来源、文件或生成方式',2)+sf('skill','使用技能','建议的 Skill 与分工',2)+sf('notes','导演备注','连续性、修改意见、备选方案',2,true)}</div>
@@ -120,10 +138,10 @@ const directorUI = (()=>{
       ${versions}${historical?btn('latest','返回编辑','','line')+btn('restore','恢复为新版本','refresh','solid'):
       btn('copy','带到 Codex','copy','line')+btn('save','保存版本','ok','solid')}</div>
       <div class="dHeadline"><input aria-label="项目标题" data-d-project="title" maxlength="200" value="${esc(p.title)}" placeholder="输入项目标题" ${historical?'readonly':''}>
-      <span id="dTotal">${p.shots.length} 镜　${t.total}</span></div>
-      <div class="glSegments dTabs">${[['shots','分镜'],['script','文案'],['art','美术与声音'],['review','审片']].map(([id,title])=>btn('tab',title,'',tab===id?'current':'',id)).join('')}</div>
+      <span id="dTotal" ${p.shots.length?'':'hidden'}>${p.shots.length} 镜　${t.total}</span></div>
+      <div class="glSegments dTabs">${[['article','文章'],['script','文案'],['shots','分镜'],['art','美术与声音'],['review','审片']].map(([id,title])=>btn('tab',title,'',tab===id?'current':'',id)).join('')}</div>
       ${historical?'<p class="dNotice">这是只读历史稿。恢复后保留所有旧版本。</p>':''}
-      ${tab==='shots'?`<div class="dLayout"><section class="dRail dPanel">${timeline()}</section>${editor()}</div>`:overview()}`;
+      ${tab==='article'?articlePage():tab==='shots'?`<div class="dLayout"><section class="dRail dPanel">${timeline()}</section>${editor()}</div>`:overview()}`;
  }
  function render(){
    if(page!=='director')return;
@@ -166,10 +184,14 @@ const directorUI = (()=>{
  }
  function handoff(){
    if(dirty||!board.id)throw Error('请先保存版本，避免 Codex 读取旧稿');
-   const s=shot(),focus=s?'当前查看镜头 '+pad(position+1)+'（镜头编号 '+s.id+'），参考风格 '+(s.styles.join('、')||'未指定')+'。':'';
+   const reading=tab==='article', s=shot();
+   const focus=reading?
+    '请由当前对话的 GPT 直接和我讨论文章、核心观点与讨论记录。先核对本次讨论目标，停下来等我回答。再从读者视角检查文章能否独立读懂，指出最影响理解的跳跃和改法，与我逐轮修改并回看全文。':
+    (s?'当前查看镜头 '+pad(position+1)+'（镜头编号 '+s.id+'）。':'')+
+    '请先核对本次要调整的范围，停下来等我回答。新创作先问需求。请由当前对话的 GPT 和我讨论文章。';
    const msg='请用 $guanli-skill，从本机导演工作台读取项目 '+board.id+' 的第 '+board.version+' 版。'+focus+
-    '\n这些内容只供审阅，不授权生成作品、覆盖旧稿或启动任何制作。请先核对我想调整的范围，停下来等我回答。新创作请先问需求，写稿和制片分别确认。';
-   modal('带到 Codex 对话','<textarea rows="7" id="advice" aria-label="复制给 Codex">'+esc(msg)+'</textarea><small>仅复制本地项目和版本信息。粘贴到对话后再补充你的想法。</small><div class="end">'+button('close','返回')+button('copyAdvice','复制到剪贴板','copy','solid')+'</div>');
+    '\n只有我在当前对话明确确认全文后，才讨论导演稿、分镜和风格或打开样片。写导演稿和制片分别确认。保存、选中或带回项目均不代表同意。本条不授权制作或覆盖旧稿。';
+   modal('带到 Codex 对话','<textarea rows="8" id="advice" aria-label="复制给 Codex">'+esc(msg)+'</textarea><small>复制项目编号、版本和讨论请求，粘贴到当前 Codex 对话即可继续。</small><div class="end">'+button('close','返回')+button('copyAdvice','复制到剪贴板','copy','solid')+'</div>');
  }
  function leaveDraft(){
    return !dirty||confirm('未保存的编辑将被丢弃。仍要离开这个项目吗？');
@@ -217,7 +239,7 @@ const directorUI = (()=>{
        sequence++;q.value='';$('erase').textContent='/';resetDraft(freshBoard());render();
        $('results').querySelector('[data-d-project="title"]')?.focus();return;
      case 'tab':tab=v;break;
-     case 'focus':position=Number(v);resetGallery();break;
+     case 'focus':position=Number(v);tab='shots';resetGallery();break;
      case 'add':
        if(board.shots.length>=500)throw Error('每份导演稿最多可有 500 个镜头');
        position=board.shots.push(freshShot())-1;tab='shots';resetGallery();mark();break;
@@ -235,16 +257,16 @@ const directorUI = (()=>{
        if(version===board.version)return action('latest');
        const ticket=++sequence, old=await requestStudio('boardGet',{id:board.id,version});
        if(ticket!==sequence||old.id!==board?.id)return;
-       historical=old;position=0;resetGallery();break;
+       historical=old;position=0;if(!old.shots.length&&tab==='shots')tab='article';resetGallery();break;
      }
-     case 'latest':sequence++;historical=null;position=0;resetGallery();break;
+     case 'latest':sequence++;historical=null;position=0;if(!board.shots.length&&tab==='shots')tab='article';resetGallery();break;
      case 'restore':if(historical)return persist(true);return;
      case 'reuse':case 'browse':case 'suggest':{
        resetGallery();
        if(a==='reuse')suggested=studio.selection.slice();
        if(a==='suggest'){
          const ticket=serial;finding=true;picker();
-         const query=[s.title,s.purpose,s.visual,s.camera,s.voice,s.subtitle,s.transition,board.title,board.brief,board.art].filter(Boolean).join(' ').slice(0,2950)||'视频动效';
+         const query=[s.title,s.source?.slice(0,600),board.thesis?.slice(0,300),s.purpose,s.visual,s.camera,s.voice,s.subtitle,s.transition,board.title,board.brief,board.art].filter(Boolean).join(' ').slice(0,2950)||'视频动效';
          try{
            const result=await requestStudio('shortlist',{query,scene:'视频动效'});
            if(ticket===serial)suggested=result.items.map(x=>x.id);
@@ -290,6 +312,7 @@ const directorUI = (()=>{
    }
    if(project==='skills')val=val.split(/[、,，\n]/).map(x=>x.trim()).filter(Boolean);
    (project?board:shot())[project||local]=val;mark();
+   if(project==='article')$('dLength').textContent=articleCount(val);
    if(local==='title')$('dName'+position).textContent=pad(position+1)+'　'+(val||'未命名镜头');
    if(local==='duration'){
      const t=timings(board.shots);

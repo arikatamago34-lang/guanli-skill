@@ -1,9 +1,11 @@
 """Board tests are isolated from personal settings and the real project library."""
 import argparse
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 from pathlib import Path
+import sqlite3
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -69,6 +71,88 @@ class TestDirector(unittest.TestCase):
         self.assertEqual(third['version'], 3)
         self.assertEqual(director.dispatch(dict(op='boardGet', id=pid, version=2), self.store), second)
 
+    def test_article_before_any_shots(self):
+        body = '  老街的书店怎么又开门了？\n\n居民们凑起租金，留住了这间书店。\n'
+        draft = self.call('article', data={'title': '老街书店', 'article': body})
+        pid = draft['id']
+        self.assertEqual(draft['article'], body)
+        self.assertEqual(draft['shots'], [])
+        self.assertEqual(draft['skills'], [])
+        self.assertTrue(all(draft[k] == '' for k in ('thesis','discussion','script','art','sound')))
+        summary = self.call('list')['projects'][0]
+        self.assertEqual((summary['shotCount'], summary['duration']), (0, 0))
+        changes = self.store/'文章讨论.json'
+        changes.write_text('{"thesis":"街坊共同维持书店","discussion":"还需说明为什么愿意出钱"}',
+                           encoding='utf-8-sig')
+        second = self.call('article', '--id', pid, '--version', '1', '--file', str(changes))
+        self.assertEqual(second['article'], body)
+        self.assertEqual(second['thesis'], '街坊共同维持书店')
+        self.assertEqual(second['discussion'], '还需说明为什么愿意出钱')
+        self.assertEqual(second['version'], 2)
+        self.assertEqual(self.call('get', pid, '--version', '1'), draft)
+        self.assertEqual(self.call('get', pid), second)
+        self.assertRaises(ValueError, self.call, 'article', '--id', pid, '--version', '1',
+                          data={'article': '过期的修改'})
+        self.assertEqual(self.call('get', pid), second)
+
+    def test_article_and_shot_edits_stay_separate(self):
+        first = self.save(title='旧稿', article='旧文', thesis='观点', script='旁白', art='水墨',
+                          dialogue='台词', skills=['demo'],
+                          shots=[dict(id='s1', source='第 1 段', styles=['A1'], duration=2)])
+        pid = first['id']
+        second = self.call('article', '--id', pid, '--version', '1',
+                           data={'article':'文章第二版','discussion':'补充例证'})
+        self.assertEqual(second, dict(first, article='文章第二版', discussion='补充例证',
+                                      version=2, updated=second['updated']))
+        third = self.call('patch', pid, '--shot', 's1', '--version', '2', data={'source':'第 2 段'})
+        self.assertEqual(third['article'], second['article'])
+        self.assertEqual(third['shots'], [dict(first['shots'][0], source='第 2 段')])
+        restored = self.save(**dict(first, version=3))
+        self.assertEqual(restored, dict(first, version=4, updated=restored['updated']))
+        self.assertEqual(self.call('get', pid, '--version', '3'), third)
+
+    def test_legacy_snapshots_and_older_clients(self):
+        first = self.save(title='旧版', script='原稿', shots=[dict(id='s1'), dict(id='s2')])
+        pid = first['id']
+        def legacy(board):
+            old = {k:v for k,v in board.items() if k not in director.ARTICLE_TEXT}
+            old['shots'] = [{k:v for k,v in s.items() if k!='source'} for s in board['shots']]
+            return old
+        raw = json.dumps(legacy(first), ensure_ascii=False)
+        dbfile = self.store/'boards'/'director.sqlite3'
+        with closing(sqlite3.connect(dbfile)) as db, db:
+            db.execute('UPDATE drafts SET payload=? WHERE id=?', (raw,pid))
+        self.assertEqual(self.call('get', pid), first)
+        second = self.save(**dict(first, article='全文', thesis='论点', discussion='补充例子',
+                                  shots=[dict(s, source='段落'+s['id']) for s in first['shots']]))
+        old_client = legacy(second)
+        old_client['shots'].reverse()
+        third = self.save(**old_client)
+        self.assertEqual(third['shots'], second['shots'][::-1])
+        for key in director.ARTICLE_TEXT:
+            self.assertEqual(third[key], second[key])
+        fourth = self.save(**dict(third, discussion=''))
+        self.assertEqual(fourth['discussion'], '')
+        self.assertEqual(self.call('get', pid, '--version', '1'), first)
+        with closing(sqlite3.connect(dbfile)) as db:
+            self.assertEqual(db.execute('SELECT payload FROM drafts WHERE id=? AND version=1',
+                                        (pid,)).fetchone()[0],raw)
+
+    def test_article_input_scope_and_limits(self):
+        valid = dict(title='文章', article='全文')
+        for bad in [dict(title='标题'), dict(article='全文'), dict(title='标题', article=' \t'),
+                    dict(valid, discussion={}), dict(valid, thesis=False), dict(valid, article='x'*120001),
+                    dict(valid, approved=True), dict(valid, shots=[]), dict(valid, script='台词'),
+                    dict(valid, id='a'*16, version=1), dict(valid, styles=[]), {}]:
+            self.assertRaises(ValueError,self.call,'article',data=bad)
+        self.assertRaises(ValueError,self.save,title='镜头',shots=[dict(source='x'*12001)])
+        self.assertEqual(self.call('list'), {'projects': []})
+        first = self.call('article', data=valid)
+        for flags in [('--id',first['id']), ('--version','1'),
+                      ('--id',first['id'],'--version','0'), ('--id','bad','--version','1')]:
+            self.assertRaises(ValueError,self.call,'article',*flags,data=valid)
+        self.assertEqual(self.call('get', first['id']), first)
+
     def test_reject_invalid_data(self):
         for bad in [dict(title=' '), dict(title='a'*201), dict(skills='x'), dict(shots=[{}]*501),
                     dict(approved=True), dict(id='../../no'), dict(shots=[dict(id='1'), dict(id='1')]),
@@ -106,6 +190,10 @@ class TestDirector(unittest.TestCase):
             self.assertEqual(bridge.desktop(dict(op='boardGet', id=first['id'])), second)
             self.assertEqual(cli('get', first['id'], '--version', '1'), first)
             self.assertEqual(bridge.desktop(dict(op='boardList')), cli('list'))
+            change.write_text('{"article":"书店再次开张了。"}', encoding='utf8')
+            third = cli('article', '--id', first['id'], '--version', '2', '--file', str(change))
+            self.assertEqual(third['shots'], second['shots'])
+            self.assertEqual(bridge.desktop(dict(op='boardGet', id=first['id'])), third)
 
 
 if __name__ == '__main__':

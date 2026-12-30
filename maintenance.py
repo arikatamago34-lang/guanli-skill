@@ -25,7 +25,7 @@ import uuid
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 
-VERSION = "3.1.1"
+VERSION = "3.2.0"
 REPO = "arikatamago34-lang/guanli-skill"
 _RELEASE = f"https://api.github.com/repos/{REPO}/releases/latest"
 _VERSION = r"(?:0|[1-9][0-9]{0,7})(?:\.(?:0|[1-9][0-9]{0,7})){2}"

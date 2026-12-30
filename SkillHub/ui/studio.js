@@ -7,7 +7,7 @@ const pending=new Map();
 let edits=Promise.resolve();
 const scenes=['通用','视频动效','学术科研','科研答辩','影像设计','界面设计','写作表达','文档办公','软件插件','游戏互动','学习提升','开发工具'];
 const modes=['共创','辅助','创意','总监','探索','推荐','挑选','小样','执行','自由发挥'];
-const modeLabels={'推荐':'只要推荐','挑选':'先挑风格','小样':'倾向先看小样','执行':'倾向完整制作','自由发挥':'自由发挥'};
+const modeLabels={'推荐':'只要推荐','挑选':'偏好自选风格','小样':'倾向先看小样','执行':'倾向完整制作','自由发挥':'自由发挥'};
 let mode='共创';
 const isStudio=()=>['studio','styles','saved'].includes(page);
 const catalogue=()=>db.styles||[];
@@ -201,14 +201,20 @@ function comboSummary(ids){
 function adviceView(){
  const input='<div class="glPrompt"><textarea rows="3" maxlength="2000" id="glTopic" aria-label="创作主题" placeholder="说说你想做什么，例如把一篇心理学论文做成一分钟的亲子科普视频">'+esc(studioTopic)+'</textarea><div class="glFlow"><select id="glScene" aria-label="创作场景">'+opt('','自动识别场景',studioScene)+[...new Set([...scenes,...studio.preferences.map(x=>x.scene)])].map(x=>opt(esc(x),x,studioScene)).join('')+'</select>'+
   '<select aria-label="对话偏好" id="glMode">'+modes.map(x=>opt(x,modeLabels[x]||x+'模式',mode)).join('')+'</select><span class="push"></span>'+cmd('recommend',waiting?'正在匹配…':'推荐组合','spark','line')+cmd('handoff','复制给 Codex','copy','solid')+'</div></div>';
- let html=showTitle('创作推荐','管家 3.1 会先聊需求。视频先确认方向，再审导演稿，最后由你决定是否制作。')+input;
+ return showTitle('创作推荐','说说你想做的作品。视频先在当前对话里和 GPT 讨论文章，定稿后再找技能、选风格。')+input+
+   '<div id="glResults">'+adviceBody()+'</div>';
+}
+function adviceBody(){
  if(!advice){
-   html+='<div class="glFlow glHints"><small>试一试</small>'+['亲子关系科普视频','论文答辩 PPT','旅行照片杂志海报','网页滚动动效'].map(s=>cmd('hint',s,'','tiny',s)).join('')+'</div>';
-   const picks=[...new Set([...['A1','V1','ART-17_ink','VK-paper','V9','A2'].map(styleAt),...catalogue()])]
-     .filter(s=>s?.available&&(s.image||s.video)).slice(0,6);
-   if(!picks.length)return html+'<p class="glSub">可以先在 Codex 中讨论方案。安装带示例图片或视频的技能后，本页会展示本机样片。</p>';
-   return html+'<h2 class="glHeading">看看不同的表达方式<span class="push"></span>'+button('page','全部风格','next','tiny','styles')+'</h2><div class="glGrid">'+picks.map(styleCard).join('')+'</div>';
+   return '<div class="glFlow glHints"><small>试一试</small>'+['亲子关系科普视频','论文答辩 PPT','旅行照片杂志海报','网页滚动动效'].map(s=>cmd('hint',s,'','tiny',s)).join('')+'</div>';
  }
+ if(advice.articleRequired){
+   return '<h2 class="glHeading">先把文章讲清楚</h2><article class="glPlan" id="glArticle">'+
+    '<p>把选题复制到当前 Codex 对话。先和 GPT 一起写出完整文章，看看读者在哪里会跟不上，再逐段修改。</p>'+
+    '<p class="glIdea">你确认全文后，可以在对话里继续改编，也可以回到这里查看本机建议。工作台不会读取聊天或自动开始制作。</p>'+
+    '<div class="glFlow">'+cmd('handoff','复制文章讨论请求','copy','solid')+cmd('afterArticle','已在对话中确认全文，查看改编建议','next','line')+'</div></article>';
+ }
+ let html='';
  html+='<h2 class="glHeading">'+esc(advice.scene)+'<small>本地匹配</small></h2>';
  if(advice.preferences.length)html+='<p class="glSub">已参考 '+esc(advice.preferences.map(x=>x.scene).join('、'))+' 偏好</p>';
  html+=advice.plans.map((p,i)=>'<article class="glPlan"><div class="glFlow"><h3>'+esc(p.name)+'</h3><small>投入'+esc(p.cost)+'</small>'+(i===0?'<span class="glBadge">首选</span>':'')+'<span class="push"></span>'+cmd('plan','选用','plus','line',i)+cmd('savePlan','保存','','tiny',i)+'</div>'+skillChips(p.skills)+'<p>'+esc(p.steps)+'</p><p class="glIdea">'+esc(p.idea)+'</p></article>').join('');
@@ -269,15 +275,18 @@ function guanliPrompt({topic='',scene='',preference='共创',selected=[],styles=
   styles.length&&'参考风格 · '+comboSummary(styles),
   notes.trim()&&'已有方案或补充 · '+notes.trim()].filter(Boolean);
  return ['请用 $guanli-skill。首轮只问我的创作想法和作品形式，已说明的部分简短核对，然后停下来等我回答。',
-  '以下内容仅供策划参考，所选技能、风格和旧方案均不授权制作。',...context,
-  '收到回答后，请由当前对话的 GPT 分析、推荐本机技能组合，按需让我挑选已有样片。'+
-  (preference==='推荐'?'本次只给建议，先不制作。':'涉及视觉选型时主动打开精选页。请先出创作确认单。视频须先获准写稿，提交完整导演稿和逐镜分镜表，经我审稿并另行批准具体范围后才能制作预览图、小样或全片。其他作品也请等我确认制作范围。')
+  '以下资料仅供参考。视频项目请把预选技能、风格和旧方案留到文章定稿之后再看，避免用它们倒推内容。资料不授权制作。',...context,
+  '收到回答后，视频或含视频的项目请由当前对话的 GPT 先与我讨论可独立阅读的完整文章。'+
+  (preference==='推荐'?'本次只给建议，先不制作。文章阶段只讨论内容，等我要求再写全文。':'请在信息足够时给出全文，讨论并修订。')+
+  '只有我明确确认全文后，才讨论改编方向、推荐制作技能、选择风格或打开样片。请先获准写稿，再提交完整导演稿和逐镜分镜表，审稿后另行批准具体制作范围。其他作品先推荐本机技能组合，按需打开精选页，再请我确认范围。'
  ].join('\n');
 }
 function handoff(){
  const styles=studio.selection.filter(k=>styleAt(k)?.available);
- const message=guanliPrompt({topic:studioTopic,scene:studioScene,preference:mode,selected:picked.map(byId),styles,notes:draft});
- modal('带到新对话','<textarea aria-label="给 Codex 的内容" id="advice" rows="9">'+esc(message)+'</textarea><div class="end">'+button('close','返回')+button('copyAdvice','复制到剪贴板','copy','solid')+'</div>');
+ const deferred=page==='studio'&&(advice?.articleRequired||(!advice&&studioScene==='视频动效'));
+ const message=guanliPrompt({topic:studioTopic,scene:studioScene,preference:mode,
+   ...(deferred?{}:{selected:picked.map(byId),styles,notes:draft})});
+ modal('带到 Codex 对话','<textarea aria-label="给 Codex 的内容" id="advice" rows="9">'+esc(message)+'</textarea><div class="end">'+button('close','返回')+button('copyAdvice','复制到剪贴板','copy','solid')+'</div>');
 }
 async function originalPage(kind,nonce=''){
  await edits;
@@ -300,6 +309,9 @@ async function studioAction(a,v){
  const rec=studio[recordKind].find(x=>x.id===v);
  switch(a){
  case 'hint':studioTopic=v;return studioAction('recommend');
+ case 'afterArticle':
+   if(advice?.articleRequired)return studioAction('recommend','afterArticle');
+   break;
  case 'recommend':{
    if(waiting)return;
    studioTopic=studioTopic.trim()||q.value.trim();
@@ -307,7 +319,7 @@ async function studioAction(a,v){
    waiting=true;q.value='';advice=null;render(true);
    const query=studioTopic,scene=studioScene;
    try{
-     const result=await requestStudio('advise',{query,scene,extra:prefs.extra});
+     const result=await requestStudio('advise',{query,scene,extra:prefs.extra,afterArticle:v==='afterArticle'});
      if(query===studioTopic&&scene===studioScene)advice=result;
    }finally{waiting=false;if(page==='studio')render(true)}
    break;
@@ -369,13 +381,19 @@ async function studioAction(a,v){
  }
  }
 }
+function clearAdvice(){
+ if(!advice)return;
+ advice=null;
+ if($('glResults'))$('glResults').innerHTML=adviceBody();
+}
 document.addEventListener('input',e=>{
+ if(page==='studio'&&(e.target.id==='glTopic'||e.target===q))clearAdvice();
  if(e.target.id==='glTopic'){studioTopic=e.target.value;q.value='';$('erase').textContent='/'}
  if(e.target.id==='q'&&page==='styles')cap=36;
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='glSeries'){sectionFilter=e.target.value;cap=36;render(true)}
- if(e.target.id==='glScene')studioScene=e.target.value;
+ if(e.target.id==='glScene'){studioScene=e.target.value;clearAdvice()}
  if(e.target.id==='glMode')mode=e.target.value;
 });
 document.addEventListener('keydown',e=>{

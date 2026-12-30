@@ -40,7 +40,7 @@ HUB_FILES = (
     "ui/inspector.css ui/inspector.js ui/overview.js ui/studio.css ui/studio.js ui/style.css "
     "ui/setup.js ui/setup.css"
 ).split()
-SKILL_FILES = "SKILL.md agents/openai.yaml references/director.md references/records.md scripts/guanli.py".split()
+SKILL_FILES = "SKILL.md agents/openai.yaml references/article.md references/director.md references/records.md scripts/guanli.py".split()
 TOOLS = ("install.py", "maintenance.py", "v3-files.json")
 
 
@@ -405,7 +405,7 @@ def manage(args):
 
 
 def main():
-    parser=argparse.ArgumentParser(description="Skill Hub 3.1 安装与维护")
+    parser=argparse.ArgumentParser(description="Skill Hub 3.2 安装与维护")
     parser.add_argument("action",nargs="?",default="install",
                         choices=["install","backup","restore","check","list","update","uninstall"])
     parser.add_argument("--target",type=Path)

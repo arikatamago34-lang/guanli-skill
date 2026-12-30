@@ -23,6 +23,9 @@ def suite_id(row):
 def _intent(text):
     """Identify the deliverable before interpreting subject matter."""
     text = re.sub(r'(?:不需要|不要|不用|别|不|先别|请)?(?:自动|主动)?(?:弹出|打开|唤起|启动|弹|跳转到|开)(?:任何|对应的?|这个|本地|原版|预览|挑选|风格|样片|管理|相关|的|\s)*(?:网页|网站|浏览器|窗口|界面|页面|风格库|软件)', ' ', text)
+    # Remove a negated output without removing a request like “先别制作视频，先讨论视频选题”.
+    film=r'(?:短视频|视频|动画片|动画|短片|宣传片|纪录片|预告片|微电影|短剧|口播|vlog|video)'
+    text=re.sub(r'(?:不做|无需|不需要|不拍|不要做|不要)(?:任何|制作|拍摄)?'+film, ' ', text)
     has = lambda pattern: re.search(pattern, text)
     game = r'游戏|互动闯关|互动解谜|互动答题|互动故事|互动小说|闯关挑战'
     app = r'软件|插件|浏览器扩展|桌面工具|客户端|(?:桌面|移动|手机|ios|安卓|android|macos|windows)\s*应用|应用程序|(?<![a-z])app(?![a-z])'
@@ -35,11 +38,20 @@ def _intent(text):
         return '游戏互动'
     if not subject and not has('gsap') and re.search('(?:' + app + r')(?:开发|原型)?' + boundary, head):
         return '软件插件'
+    # A video may be the source, an embedded asset, or a separate deliverable.
+    if has(film+r'.{0,14}(?:改写成|写成|转成|整理成|改成|转为|提炼成|总结成|改写为).{0,10}(?:公众号|文章|推文|图文|文字稿)'):
+        return '写作表达'
+    if has(r'(?:ppt|幻灯片|演示文稿).{0,12}(?:动画|动效|转场|嵌入视频)') and not has(r'做成|录成|导出为|转成|宣传片|短片|短视频|制作视频'):
+        return '文档办公'
+    embedded=has(r'(?:带|含|嵌入|播放|插入|展示|管理|上传|支持|放入)(?:有|现有|已有|一段)?(?:短视频|视频|动画)')
+    if not embedded and has(film+r'(?=$|[，。、！,!? /+和与及]|还有|以及|并|再做|来讲|讲述|介绍|讲解)'):
+        if not has(r'(?:网页|网站|页面|滚动|按钮|交互|gsap|界面|游戏).{0,8}(?:动效|动画)(?:$|[，。、！,!?])') or has(r'讲网页|讲解|介绍|讲述|做成|动画片|短视频|宣传片'):
+            return '视频动效'
     if has(r'网页|网站|前端|落地页|滚动视差|交互页面|界面|gsap|webpage|website|\bui\b|作品集|小程序'):
         return '界面设计'
     if has(r'视频封面|海报|封面图|拼贴画|配图|插画集|照片墙|抠图|剪影|人像|明信片|壁纸|图片编辑|摄影集|插图|画一[张幅个]|poster'):
         return '影像设计'
-    if has(r'视频|短片|宣传片|推广片|动效|动画|分镜|片头|拍片|口播|纪录片|短剧|微电影|motion|video|风格库|样片|字雨|光标打字|大字冲击|code-animation-prompts|mg-styles-15'):
+    if has(film+r'|推广片|动效|分镜|片头|拍片|motion|风格库|样片|字雨|光标打字|大字冲击|code-animation-prompts|mg-styles-15'):
         return '视频动效'
     if has(r'答辩|组会|学术报告|开题汇报') or (has('论文|科研|学术|研究') and has('ppt|幻灯片|演示|汇报')):
         return '科研答辩'
@@ -94,9 +106,9 @@ def _routes(scene, text, likes):
                  if emotion else '先让观众猜结果，再逐步揭示关键变化，末尾用同一镜头验证。')
         stage = mg if second == cut else cut
         return [
-            ('快速试片', [first, second], '先定一句核心信息和三个镜头，挑两种动效做 5–10 秒对照。', story),
-            ('节奏编排', [motion, stage], '拆出停顿、转折和落点，按节拍编排文字与画面，检查小屏可读性。', '只在情绪或信息转折处改变动作强度，其余画面留白。'),
-            ('视觉叙事', [art, mg, cut], '选一种主画风，安排前后呼应的构图，再试做关键转场。', '用同一个物件的变化串起不同场景，减少对解释性字幕的依赖。')
+            ('讲清主线', [first, second], '从定稿中找出核心问题、关键依据和结论，核对观众能否跟上每一步。', story),
+            ('节奏编排', [motion, stage], '先找原文中的转折和必要铺垫，再安排表达节奏，避免省略关键原因。', '只在情绪或信息转折处改变动作强度，其余画面留白。'),
+            ('视觉叙事', [art, mg, cut], '找出原文中最难理解的变化，选择能说明它的构图，保留必要的文字解释。', '用同一个物件的变化串起不同场景，减少对解释性字幕的依赖。')
         ]
     if scene == '科研答辩':
         core = 'sci-skills-paper-presentation'
@@ -364,7 +376,12 @@ def recommend(rows, prefs, state, query, scene='', limit=10):
     if leader:
         best = next(rec for rec in ranked if rec[1] == leader)
         if best[0] >= 19 and (not plans or best[-1] and leader['id'] not in plans[0]['skills']):
-            plans.insert(0, dict(name='按指定技能试做' if best[-1] else '先验证匹配度', skills=[leader['id']], steps='先核对技能的输入要求与交付格式，再用代表性材料小范围验证。', idea='先保留原始素材，比较修改前后的效果。', cost='较低'))
+            if purpose=='视频动效':
+                plans.insert(0, dict(name='对照原文选用技能', skills=[leader['id']],
+                                     steps='核对定稿中最难讲清的一段，确认这项技能能帮助观众理解哪一步。',
+                                     idea='如果画面会分散注意力，就保留原文中的解释。', cost='较低'))
+            else:
+                plans.insert(0, dict(name='按指定技能试做' if best[-1] else '先验证匹配度', skills=[leader['id']], steps='先核对技能的输入要求与交付格式，再用代表性材料小范围验证。', idea='先保留原始素材，比较修改前后的效果。', cost='较低'))
             plans = plans[:3]
     forgotten = None
     lead = set(plans[0]['skills']) if plans else set()

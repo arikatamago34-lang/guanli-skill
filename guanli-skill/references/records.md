@@ -27,6 +27,8 @@
 
 ## 风格选择
 
+视频创作先在当前聊天中讨论并确认完整文章。下列选型操作仅用于定稿后的改编或独立的素材查询。旧偏好和勾选不表示已经定稿。
+
 ```powershell
 & $py -I -B -X utf8 $g open styles --ids A1 A2 V1 ART-17_ink
 & $py -I -B -X utf8 $g open code

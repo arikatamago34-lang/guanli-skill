@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("3.1.1.0")]
+[assembly:System.Reflection.AssemblyVersion("3.2.0.0")]
 [assembly:System.Reflection.AssemblyProduct("Skill Hub")]
 
 partial class Hub:Form {
@@ -31,7 +31,7 @@ partial class Hub:Form {
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls,string title);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,int msg,int a,int b);
-    const string title = "Skill Hub 3.1  ·  技能管理中心";
+    const string title = "Skill Hub 3.2  ·  技能管理中心";
     [STAThread] static int Main(string[] args) {
         smoke=args.Contains("--smoke"); verify=smoke||args.Contains("--verify"); mini=args.Contains("--mini");
         if(!verify&&args.Length==2&&args[0]=="--studio")firstView=args[1];
@@ -217,6 +217,8 @@ partial class Hub:Form {
             !value.ContainsKey("passed") || !Boolean.TrueString.Equals(Convert.ToString(value["passed"])))
             Environment.ExitCode=1;
         await Preview("release");
+        await core.ExecuteScriptAsync("directorAction('tab','article')");
+        await Preview("article");
         await core.ExecuteScriptAsync("go('all')");
         await Preview("library");
         await core.ExecuteScriptAsync("showWelcome()");

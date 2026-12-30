@@ -1,6 +1,6 @@
 'use strict';
 
-const hubVersion='3.1.1';
+const hubVersion='3.2.0';
 let welcomePending=false, profileReceived=false, profileSyncBlocked=false;
 
 function startupPrefs(){
@@ -58,7 +58,7 @@ function showWelcome(){
      <p>${esc(summary)}</p>
      <div class="guideList">
        ${guide('studio','spark','tone0','聊聊你的想法','输入主题，挑选合适的技能组合')}
-       ${guide('director','director','tone2','编排分镜','写文案、调时长，保留每版导演稿')}
+       ${guide('director','director','tone2','文章与分镜','保存全文和讨论笔记，再编排分镜')}
        ${found?guide('copy','copy','tone1','复制管家口令','在 Codex 新对话粘贴「用 $guanli-skill」'):
           guide('install','folder','tone1','连接 Codex','尚未找到管家，查看完整安装步骤')}
      </div>

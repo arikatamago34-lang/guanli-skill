@@ -18,7 +18,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 from scan import scan
 from styles import build_styles, rank_styles
-from recommend import recommend, suite_id
+from recommend import recommend, suite_id, _intent
 import director
 
 STORE = BASE/'data'/'guanli'
@@ -167,7 +167,6 @@ def media_kind(item):
 
 def shortlist(data,query,scene='',limit=6,paths=False):
     """Only offer existing visual examples. Retain topic order, fill gaps by medium."""
-    from recommend import _intent
     domain=scene or _intent(query.casefold())
     alternatives={
         '视频动效':'V1 V3 V9 V7 V6 VIDEO-remotion',
@@ -216,12 +215,25 @@ def advise(data, query, scene='', limit=10, config=None):
     result['hubSynced']=bool(config)
     return result
 
+def recommend_for_topic(query, scene='', limit=10, extra=None, after_article=False):
+    """Offer the conversation first. A phase hint applies only to this lookup."""
+    video=scene.strip()=='视频动效' or _intent(query.casefold().strip())=='视频动效'
+    if video:
+        if after_article is not True:
+            return dict(articleRequired=True,scene='视频动效',visual=False,plans=[],styles=[],candidates=[],
+                        preferences=[],saved=[],feedback=[],forgotten=None,
+                        message='请先在当前对话中和 GPT 讨论完整文章。确认全文后，再根据文章推荐改编方向和风格。')
+        scene='视频动效'
+    return advise(library(extra),query,scene,limit)
+
 def desktop(req):
     op=req['op']
     if op in ('boardList','boardGet','boardSave'): return director.dispatch(req,STORE)
     if op=='shortlist': return shortlist(library(req.get('extra')),field(req,'query',3000,True),field(req,'scene',60))
     if op=='scan': return library(req.get('extra',[]))
-    if op=='advise': return advise(library(req.get('extra',[])),field(req,'query',3000,True),field(req,'scene',60))
+    if op=='advise':
+        return recommend_for_topic(field(req,'query',3000,True),field(req,'scene',60),
+                                   extra=req.get('extra',[]),after_article=req.get('afterArticle'))
     if op=='state': return state()
     return modify(req)
 
@@ -232,6 +244,8 @@ def args_parser():
     items.add_parser('status')
     for op in ('recommend','styles','search'):
         a=items.add_parser(op)
+        if op=='recommend':
+            a.add_argument('--after-article',action='store_true',help='仅在当前对话确认全文后，查询本次改编建议')
         a.add_argument('query',nargs='?' if op=='styles' else None,default='')
         a.add_argument('--limit',type=int,default=6 if op=='styles' else 10)
         a.add_argument('--scene',default='')
@@ -313,6 +327,8 @@ def command(args):
     if op=='board': return director.dispatch(req,STORE)
     limit=max(1,min(req.get('limit',10),50))
     query=req.get('query','')
+    if op=='recommend':
+        return recommend_for_topic(field(req,'query',3000,True),args.scene,limit,after_article=args.after_article)
     if op=='preview':
         result=shortlist(library(),field(req,'query',3000,True),args.scene,limit,args.paths)
         if args.list_only: return result
@@ -337,11 +353,10 @@ def command(args):
     rows=d['items']
     items=d.get('styles',[])
     if op=='status':
-        return dict(home=str(BASE),version='3.1',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
+        return dict(home=str(BASE),version='3.2',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
                     links=d['stats'],issues=d['issues'][:10],styles=sum(x['available'] for x in items),
                     images=sum(bool(x['image']) for x in items),videos=sum(x['video'].lower().endswith(('.mp4','.webm')) for x in items),
                     selection=len(s['selection']),records={k:len(s[k]) for k in GROUPS},revision=s['revision'])
-    if op=='recommend': return advise(d,query,args.scene,limit)
     if op=='search':
         result=[]
         for r in rows:

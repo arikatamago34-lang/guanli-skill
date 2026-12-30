@@ -13,8 +13,9 @@ import uuid
 from pathlib import Path
 
 
-PROJECT_TEXT = ('brief', 'script', 'dialogue', 'captions', 'art', 'sound', 'review', 'notes')
-SHOT_TEXT = ('title', 'purpose', 'visual', 'camera', 'voice', 'subtitle', 'sound',
+ARTICLE_TEXT = ('article', 'thesis', 'discussion')
+PROJECT_TEXT = (*ARTICLE_TEXT, 'brief', 'script', 'dialogue', 'captions', 'art', 'sound', 'review', 'notes')
+SHOT_TEXT = ('title', 'purpose', 'source', 'visual', 'camera', 'voice', 'subtitle', 'sound',
              'transition', 'materials', 'skill', 'notes')
 SHOT_EDITABLE = {'duration', 'styles', *SHOT_TEXT}
 MAX_BYTES = 4 * 1024 * 1024
@@ -28,11 +29,14 @@ def add_args(subparsers):
     get.add_argument('id')
     get.add_argument('--version', type=int)
     save = commands.add_parser('save', help='新建项目，或用当前 id 和 version 保存新版本')
+    article = commands.add_parser('article', help='新建文章，或只修订文章、标题、核心观点与讨论记录')
+    article.add_argument('--id', help='修改已有项目时与 --version 一起提供')
+    article.add_argument('--version', type=int, help='修改前的项目版本')
     patch = commands.add_parser('patch', help='只更新一个镜头的指定字段')
     patch.add_argument('id')
     patch.add_argument('--version', type=int, required=True)
     patch.add_argument('--shot', required=True, help='镜头的稳定 id')
-    for command in (save, patch):
+    for command in (save, article, patch):
         command.add_argument('--file', default='-', help='UTF-8 JSON 文件，默认从标准输入读取')
 
 
@@ -126,7 +130,13 @@ def _get(db, pid, version):
                          (pid, version)).fetchone()
     if row is None:
         raise ValueError('未找到该项目或指定版本')
-    return json.loads(row[0])
+    # Older snapshots remain immutable on disk, including when restored.
+    project = json.loads(row[0])
+    for key in ARTICLE_TEXT:
+        project.setdefault(key, '')
+    for shot in project['shots']:
+        shot.setdefault('source', '')
+    return project
 
 
 def _read(path, req):
@@ -152,7 +162,23 @@ def _read(path, req):
         return {'projects': [dict(r) for r in rows]}
 
 
-def _append(path, board):
+def _save(path, raw):
+    board = _project(raw)
+    # Older clients omit fields they do not know. Preserve missing values by
+    # stable shot id, never by row position. Explicit empty strings still clear.
+    if board['version'] and (not all(k in raw for k in ARTICLE_TEXT) or
+                             'shots' not in raw or any('source' not in s for s in raw['shots'])):
+        prior = _read(path, dict(op='boardGet', id=board['id'], version=board['version']))
+        for key in ARTICLE_TEXT:
+            if key not in raw:
+                board[key] = prior[key]
+        if 'shots' not in raw:
+            board['shots'] = prior['shots']
+        else:
+            sources = {s['id']: s['source'] for s in prior['shots']}
+            for shot, original in zip(board['shots'], raw['shots']):
+                if 'source' not in original:
+                    shot['source'] = sources.get(shot['id'], '')
     expected = board['version']
     board['version'] += 1
     board['updated'] = datetime.now().astimezone().isoformat(timespec='microseconds')
@@ -185,6 +211,21 @@ def dispatch(req, store):
         action = req['boardOp']
         if action == 'save':
             req = dict(op='boardSave', project=_json_input(req['file']))
+        elif action == 'article':
+            pid, version = req.get('id'), req.get('version')
+            if (pid is None) != (version is None):
+                raise ValueError('修改已有文章时须同时提供 --id 和 --version')
+            changes = _json_input(req['file'])
+            _fields(changes, {'title', *ARTICLE_TEXT}, '文章修改')
+            if not changes:
+                raise ValueError('请提供要修改的文章字段')
+            if pid is None or 'article' in changes:
+                if not _text(changes.get('article', ''), 'article', 120000).strip():
+                    raise ValueError('请提供完整的文章正文')
+            board = {} if pid is None else _read(
+                path, dict(op='boardGet', id=pid, version=_version(version)))
+            board.update(changes)
+            req = dict(op='boardSave', project=board)
         elif action == 'patch':
             changes = _json_input(req['file'])
             _fields(changes, SHOT_EDITABLE, '镜头修改')
@@ -203,5 +244,5 @@ def dispatch(req, store):
     if req['op'] in ('boardList', 'boardGet'):
         return _read(path, req)
     if req['op'] == 'boardSave':
-        return _append(path, _project(req.get('project')))
+        return _save(path, req.get('project'))
     raise ValueError('未知的导演工作台请求')

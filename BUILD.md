@@ -20,7 +20,7 @@ $trial.ExitCode
 Get-Content .\SkillHub\verify.log -Encoding UTF8
 ```
 
-桌面验收需要已登录的 Windows 图形会话。退出码为 0 且报告中 `passed` 为 true 时通过。测试使用单独的 `data/test-guanli` 和 `data/test-view`，会留下测试项目与 `release.png`。如要测试独立空库，应在隔离用户下运行。不要公开未经检查的截图和日志。
+桌面验收需要已登录的 Windows 图形会话。退出码为 0 且报告中 `passed` 为 true 时通过。测试使用单独的 `data/test-guanli` 和 `data/test-view`，会留下测试项目和文章、分镜、技能库、欢迎页、维护页的截图。如要测试独立空库，应在隔离用户下运行。不要公开未经检查的截图和日志。
 
 程序安装到 Codex 后，若本机可访问 Codex 命令行，可运行 `python -I -B -X utf8 .\SkillHub\check_discovery.py` 核对技能发现状态。用下列命令可在源码目录检查本机连接，输出可能包含本机路径。
 
@@ -28,6 +28,8 @@ Get-Content .\SkillHub\verify.log -Encoding UTF8
 python -I -B -X utf8 .\guanli-skill\scripts\guanli.py status
 python -I -B -X utf8 .\guanli-skill\scripts\guanli.py preview '知识短片' --list-only
 ```
+
+桌面自检覆盖视频选题首次进入和切换主题、十种偏好的对话请求、纯文章保存、逐镜对应原文和历史版本恢复。推荐命令对视频默认返回 articleRequired。只有已在对话确认全文时才加 --after-article，参数只作用于本次查询。测试通过表示工作台和本地接口正常，不代表已运行真实模型对话。
 
 ## 发布文件
 
