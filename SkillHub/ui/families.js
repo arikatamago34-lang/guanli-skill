@@ -42,6 +42,9 @@ function familyCandidate(row) {
   if (row.source === 'shared' && ['review', 'review-bugbot', 'review-security'].includes(row.slug)) {
     return {key: 'shared/review', title: '代码审查', summary: '检查代码修改中的缺陷与安全问题', icon: 'code'};
   }
+  // A custom CODEX_HOME can have any name. Its own /skills is not a suite.
+  if (row.source==='personal'&&row.target&&row.entry&&
+      row.target.toLowerCase()===row.entry.toLowerCase())return null;
   const path = (row.target || '').replaceAll('\\', '/').split('/');
   if (path.length < 4 || path.pop().toLowerCase() !== 'skill.md') return null;
   path.pop(); // The skill's own directory, which may differ from the junction name.

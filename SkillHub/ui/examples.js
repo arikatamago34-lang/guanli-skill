@@ -2,6 +2,11 @@
 // The release contains no media packs. Resolve examples against the current
 // scanner snapshot, so a refreshed or removed package never leaves dead URLs.
 function localExample(item){
+ const local=db.examples?.[item.all?item.title:item.slug];
+ if(local?.filename){
+   const path='examples/'+encodeURIComponent(local.filename);
+   return {title:local.label,...(/\.(mp4|webm)$/i.test(local.filename)?{video:path}:{image:path})};
+ }
  const slugs=new Set((item.all||[item]).map(x=>x.slug));
  const hits=catalogue().filter(x=>x.available&&(x.image||x.video)&&x.sources.some(s=>slugs.has(s)));
  return hits.find(x=>x.video)||hits.find(x=>!x.crop)||hits[0];

@@ -7,8 +7,11 @@ import sys
 
 def main():
     if sys.version_info < (3, 12):
-        sys.exit("需要 Python 3.12 或更高版本。请使用 install.ps1 核验过的解释器。")
+        sys.exit("需要 Python 3.12 或更高版本。请使用安装器核验过的解释器。")
     configured = os.environ.get("SKILLHUB_HOME", "").strip()
+    pointer = Path(__file__).resolve().with_name("hub.path")
+    if not configured and pointer.is_file():
+        configured = pointer.read_text(encoding="utf-8-sig").strip()
     if configured:
         hub = Path(configured).expanduser()
         if not hub.is_absolute():

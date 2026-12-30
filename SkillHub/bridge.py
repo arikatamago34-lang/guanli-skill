@@ -337,7 +337,7 @@ def command(args):
     rows=d['items']
     items=d.get('styles',[])
     if op=='status':
-        return dict(home=str(BASE),version='3.0',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
+        return dict(home=str(BASE),version='3.1',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
                     links=d['stats'],issues=d['issues'][:10],styles=sum(x['available'] for x in items),
                     images=sum(bool(x['image']) for x in items),videos=sum(x['video'].lower().endswith(('.mp4','.webm')) for x in items),
                     selection=len(s['selection']),records={k:len(s[k]) for k in GROUPS},revision=s['revision'])

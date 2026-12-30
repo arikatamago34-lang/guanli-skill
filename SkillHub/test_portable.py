@@ -51,7 +51,7 @@ class PortableTest(unittest.TestCase):
         result = subprocess.run([sys.executable,'-I','-B','-X','utf8',str(path),'status'],
                                 cwd=self.root, env=env, capture_output=True, check=True, timeout=30)
         data = json.loads(result.stdout)
-        self.assertEqual(data['version'], '3.0')
+        self.assertEqual(data['version'], '3.1')
         self.assertTrue(HERE.samefile(data['home']))
 
     def test_previews_exclude_text(self):

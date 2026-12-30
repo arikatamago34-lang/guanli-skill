@@ -38,7 +38,7 @@ try {
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $binary = if ($Preview) {'SkillHub.Check.exe'} else {'SkillHub.exe'}
-    & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:hub.ico "/out:$binary" /reference:Microsoft.Web.WebView2.Core.dll /reference:Microsoft.Web.WebView2.WinForms.dll /reference:System.Web.Extensions.dll Hub.cs Studio.cs OriginalView.cs
+    & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:hub.ico "/out:$binary" /reference:Microsoft.Web.WebView2.Core.dll /reference:Microsoft.Web.WebView2.WinForms.dll /reference:System.Web.Extensions.dll Hub.cs Studio.cs OriginalView.cs Upkeep.cs
     if ($LASTEXITCODE -ne 0) {throw 'Compile failed'}
     Write-Output "Built $binary"
 } finally { Pop-Location }

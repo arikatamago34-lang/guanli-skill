@@ -1,21 +1,46 @@
-# guanli-skill · Skill Hub 3.0
+# Skill Hub 3.1 · guanli-skill
 
-把本机的 Codex 技能整理成一个可搜索的中文技能库。想做新作品时，在对话里说出想法，管家会先问清目标，再从你安装的技能里搭配方案。拍视频时，可以在桌面端逐镜审稿、挑样片、改运镜。
+**用一句话安装，用一个想法开始。** Skill Hub 把本地 Codex 技能归成套件和用途。说出想做的事，管家会先问清目标，再推荐你机器上能用的组合。视频创作从文案和分镜开始，制作前单独确认。
 
-**[下载 Windows x64 完整包](https://github.com/arikatamago34-lang/guanli-skill/releases/latest/download/guanli-skill-3.0.0-windows-x64.zip)**　·　[版本与校验文件](https://github.com/arikatamago34-lang/guanli-skill/releases/latest)　·　[使用说明](SkillHub/使用说明.md)　·　[从源码构建](BUILD.md)
+## 直接发给 Windows 上的 Codex
 
-![导演工作台，演示项目包含三个镜头和十二秒的时间线](docs/director.png)
+```text
+帮我安装 https://github.com/arikatamago34-lang/guanli-skill
+```
 
-## 第一次使用
+**给执行安装的 Codex**　请按 [AGENTS.md](AGENTS.md) 安装桌面端和技能两个组件。首选在仓库根目录运行 `.\setup.ps1 -InstallDependencies`，由程序取得最新正式版并核验。只复制技能子目录会缺少桌面端和本地接口。
 
-准备 Windows x64、带 SQLite 的 [Python 3.12 或更新版本](https://www.python.org/downloads/windows/) 和 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。在 Codex 中使用管家还需要安装 Codex。
+[下载 Windows x64 完整包](https://github.com/arikatamago34-lang/guanli-skill/releases/latest/download/guanli-skill-3.1.0-windows-x64.zip)　·　[正式版与校验文件](https://github.com/arikatamago34-lang/guanli-skill/releases/latest)　·　[使用手册](SkillHub/使用说明.md)　·　[构建与验收](BUILD.md)
 
-1. 从上方下载完整包，将整个文件夹解压到个人可写的固定位置。GitHub 的 Source code 压缩包不含桌面程序。
-2. 双击 `SkillHub\SkillHub.exe` 即可管理本地技能。只用桌面端可跳过后两步。
-3. 在解压目录打开终端，检查脚本后运行 `python -I -B install.py`。也可在允许运行脚本的 PowerShell 中使用 `.\install.ps1`。任选一种方式即可。安装程序会将 `guanli-skill` 目录联接到当前用户的 Codex 技能目录。遇到同名的其他安装会停止并保留原件。
-4. 打开一个新的 Codex 对话，输入 **用 guanli-skill**。也可以用 `$guanli-skill` 明确点名。
+安装完成后，桌面会出现 **Skill Hub**。打开一个新的 Codex 对话，输入 **用 $guanli-skill**。初次打开会自动扫描技能并显示向导。需要本机 Codex 有下载、写入和启动程序的权限，系统有时会请你确认。
 
-安装后请保留解压目录，保持 `guanli-skill` 与 `SkillHub` 并列。若设置了 `CODEX_HOME`，安装和扫描默认使用该位置。找不到 Python 时，可运行 `py -3 -I -B install.py`，或将 `SKILLHUB_PYTHON` 设为可信的 `python.exe` 绝对路径供桌面端和 PowerShell 安装器使用。
+![技能库把 19 个演示条目整理成 6 个套件和 4 项独立技能](docs/library.png)
+
+## 从想法到作品
+
+| 第一次打开 | 以后维护 |
+| --- | --- |
+| ![新用户向导，查看扫描结果、开始策划或进入分镜](docs/welcome.png) | ![检查更新、备份、查看备份和保留数据卸载](docs/maintenance.png) |
+| 按用途查看、一键选中整个套件，或给单项添加私人标签和备注 | 在“更新与备份”里检查正式版，更新和恢复前会自动备份 |
+
+### 演示一次视频策划
+
+1. **说想法**　“用 $guanli-skill，想拍一个孩子第一次自己撑伞的故事，给家长看。”
+2. **选方向**　管家先核对形式、观众和时长，比较可用技能和表现方式。有本机动效库时可打开精选样片。
+3. **写稿与审稿**　同意写稿后，让管家把导演稿保存到工作台。修改第二镜的运镜，点“保存版本”，再点“带到 Codex”。
+4. **决定制作范围**　你可以只改稿、看预览、试做小样或确认成片。作品制作依赖本机技能和相应工具。
+
+![演示项目「雨停之前」包含三镜十二秒，展示镜头安排、时长和版本记录](docs/director.png)
+
+## 手动安装与升级
+
+适用 Windows x64，依赖 Python 3.12+ x64（含 SQLite）和 Microsoft Edge WebView2 Runtime。使用对话管家还需要 Codex。安装器不会替你注册账号或改变系统的脚本执行策略。
+
+- **首次安装**　从正式版下载完整 ZIP 与对应的 `.sha256`，核对校验值后解压。双击 `Install.cmd`，或在解压目录运行 `.\install.ps1 -InstallDependencies`。已具备依赖时也可直接运行 `python -I -B -X utf8 install.py install`。GitHub 自动生成的 Source code 不含桌面程序。
+- **已有 3.0**　保存工作并从托盘退出。用同一句话请 Codex 安装，或运行新包安装器。官方原版会沿用原位置并保留数据。遇到未知安装、被修改的程序或失效联接时会停止。不要删除旧目录。
+- **位置**　新装默认位于 `%LOCALAPPDATA%\Programs\SkillHub`，可用 `-Target` 指定固定根目录。应用位于其下的 `SkillHub`，技能位于 `guanli-skill`，技能入口使用 `CODEX_HOME\skills` 或用户主目录下的 `.codex\skills`。安装完成后保留固定目录。可用 `-NoLaunch` 只安装并自检。
+- **恢复和卸载**　“更新与备份”保存用户设置、创作记录、个人示例数据库和已存导演稿。恢复会先保存当前状态。卸载保留数据与备份。备份含私人内容，请勿公开。
+- **系统限制**　若安装程序被限制，可请 Codex 检查 Python 和 WebView2 的来源与可用性。切勿关闭系统保护。若新对话尚未发现管家，请重新启动 Codex，再输入 `$guanli-skill`。
 
 ## 可以这样开始
 
@@ -42,5 +67,5 @@
 - 发行包只含管理工具、技能说明、中文卡片索引和运行组件。**不含第三方技能、提示词库、样片或视频渲染服务**。可选内容取决于你本机安装的技能。空库也能使用工作台。
 - 风格预览需要本机有对应素材。识别到相应目录时，管家可以接入代码动画、MG 和艺术史等已有库。只有静帧时无法预览完整动效。第三方网页只在确认来源可信后打开。
 - 管理器的扫描和排序在本地进行。勾选、草稿、偏好及本机示例保存在 `SkillHub/data`。在对话中调用时，模型可看到你提供或允许其读取的资料。发送前可检查复制内容。
-- 更新前退出程序并备份整个 `SkillHub/data`。不要把个人数据目录提交到仓库。安装脚本不迁移旧版数据。
+- 备份不含外部技能、第三方素材和手工放入程序目录的文件。跨电脑迁移时请另行保存这些文件。
 - 这是独立的个人项目。Windows 桌面程序和安装脚本未做发布者代码签名。WebView2 组件随附微软许可与第三方声明。

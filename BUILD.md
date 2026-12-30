@@ -12,6 +12,7 @@
 ## 验收
 
 ```powershell
+python -I -B -X utf8 .\test_maintenance.py
 python -I -B -X utf8 .\SkillHub\test_director.py
 python -I -B -X utf8 .\SkillHub\test_portable.py
 $trial = Start-Process -FilePath .\SkillHub\SkillHub.exe -ArgumentList '--verify' -PassThru -Wait -WindowStyle Hidden
@@ -30,4 +31,11 @@ python -I -B -X utf8 .\guanli-skill\scripts\guanli.py preview '知识短片' --l
 
 ## 发布文件
 
-从干净的源码树构建。完整包应在源码基础上加入 `SkillHub.exe`、三个 WebView2 DLL、`WebView2.LICENSE.txt` 和 `WebView2.NOTICE.txt`，均放在 SkillHub 目录。排除工作树历史、依赖缓存、运行数据、项目和测试日志。
+从干净的源码树构建。版本号使用三段数字，ZIP 内的唯一顶层目录为 guanli-skill-版本号。完整包应在源码基础上加入 `SkillHub.exe`、三个 WebView2 DLL、`WebView2.LICENSE.txt` 和 `WebView2.NOTICE.txt`，均放在 SkillHub 目录。排除工作树历史、依赖缓存、运行数据、项目和测试日志。
+
+
+## 安装回归
+
+仅在隔离的测试用户下执行。先指定独立的 CODEX_HOME、USERPROFILE、SKILLHUB_DESKTOP 和 -Target，再用 setup.ps1 -Package 指定发布 ZIP，旁边放同名 .zip.sha256。-NoLaunch 仍会运行真实的 --smoke 测试。核对桌面快捷方式、技能目录联接和全新 Codex 进程的发现结果。
+
+安装后的维护入口是固定目录下的 SkillHub/manager/install.py。分别测试 list、check、backup、restore --name 文件名、uninstall --confirm 和重装，核对测试文件内容。旧版本请使用未经修改的 3.0 正式 ZIP 建立模拟安装。不要在日常使用的目录中测试卸载。

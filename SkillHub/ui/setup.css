@@ -1,0 +1,42 @@
+/* The same dialog works in both the pinned panel and full window. */
+dialog.welcome{width:min(492px,94vw);padding:24px 30px 19px}
+.welcome .top{position:absolute;top:18px;right:18px}
+.welcome .top h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.welcome #guide{text-align:center;padding-top:4px}
+#guide .mark{width:62px;height:62px;border-radius:17px;margin:0 auto 15px;box-shadow:inset 0 1px 1px #ffffff60,0 4px 10px #065cc228}
+#guide h2{font-size:1.625rem;letter-spacing:-.03em;line-height:1.35;outline:none}
+#guide p{margin:7px 4px 20px;color:var(--label-2);line-height:1.55}
+.guideList{background:var(--bg-grouped);border-radius:17px;overflow:hidden}
+.guideRow{width:100%;min-height:76px;border-radius:0;gap:12px;text-align:left;padding:13px 16px;position:relative}
+.guideRow+.guideRow:before{content:"";position:absolute;left:66px;right:16px;top:0;height:1px;background:var(--separator)}
+.guideRow>.icon{color:var(--label-2)}
+.guideRow .emblem{width:38px;height:38px;border-radius:11px}
+.guideRow .caption strong,#upkeep .caption strong{font-size:.9375rem}
+.guideRow .caption{gap:3px}
+.guideRow:focus-visible{outline-offset:-3px}
+#guide .solid{width:100%;min-height:41px;margin:21px 0 5px;border-radius:13px}
+#guide .guideLink{color:var(--accent-text);font-size:.8125rem}
+#upkeep .upVersion,#upkeep .upRemove{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#upkeep .upVersion{padding-bottom:18px;border-bottom:1px solid var(--separator)}
+#upkeep .caption{min-width:135px}
+#upkeep .mark{width:40px;height:40px;border-radius:11px}
+#upkeep .upRemove{border-top:1px solid var(--separator);padding-top:18px;margin-top:20px}
+#upkeep p{font-size:.8125rem;color:var(--label-2);line-height:1.7;margin-bottom:12px}
+#upkeep .upDanger,#upkeep .upError{color:light-dark(#b82522,#ffaca7)}
+#upStatus:not(:empty){margin:14px 0;padding:10px 13px;border-radius:12px;background:var(--bg-grouped);user-select:text}
+#upkeep select{max-width:100%;flex:1;min-width:min(100%,200px)}
+@media(max-width:480px){
+ dialog.welcome{padding:17px 15px 10px}
+ .welcome .top{top:12px;right:12px}
+ #guide .mark{width:51px;height:51px;border-radius:14px}
+ #guide .mark svg{width:33px;height:33px}
+ #guide h2{font-size:1.375rem}
+ #guide p{margin-bottom:15px;font-size:.8125rem}
+ .guideRow{padding:12px;gap:10px}
+ .guideRow .emblem{width:34px;height:34px;margin:0}
+ .guideRow .caption>span{font-size:.75rem}
+ .guideRow+.guideRow:before{left:55px}
+ #guide .solid{margin-top:15px}
+ #upkeep .upVersion .caption{min-width:117px}
+ #upkeep .upVersion button{padding-inline:9px}
+}

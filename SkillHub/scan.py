@@ -77,7 +77,24 @@ def scan(extra=()):
         if (plugin,skill) not in best or rank>best[plugin,skill][0]:
             best[plugin,skill]=(rank,path)
     for (plugin,_),(_,p) in best.items(): add(p.parent,'plugin',plugin)
-    for root in [Path(r) for r in extra]:
+    # Optional per-user migration settings are data, never executable code.
+    local = BASE/'data'/'guanli'/'local.json'
+    config = {}
+    if local.is_file():
+        try:
+            obj = json.loads(local.read_text(encoding='utf-8-sig'))
+            if isinstance(obj, dict): config=obj
+        except (ValueError,OSError) as exc: warn(local,exc)
+    roots = [Path(r) for r in config.get('roots',[]) if isinstance(r,str) and
+             Path(r).is_absolute() and not Path(r).drive.startswith('\\')]
+    examples = {}
+    for key,info in config.get('examples',{}).items():
+        if not isinstance(info,dict): continue
+        fn = info.get('filename','')
+        if (isinstance(fn,str) and re.fullmatch(r'[\w.-]+\.(?:png|jpe?g|gif|webp|mp4|webm)',fn,re.I)
+                and (BASE/'ui'/'examples'/fn).is_file()):
+            examples[key] = {'filename':fn,'label':str(info.get('label',key))}
+    for root in dict.fromkeys([*roots, *map(Path,extra)]):
         if not root.is_dir():
             warn(root,'目录不存在或未连接')
             continue
@@ -95,7 +112,7 @@ def scan(extra=()):
         slug=row['slug']
         card=cards.get(slug) or cards.get(row['name'])
         if card and row['name'].lower()==slug.lower(): row['card']=card
-    return dict(items=rows,stats=stats,issues=issues,roots=[str(x) for x in (PERSONAL,SHARED,CACHE)],extra=list(extra),
+    return dict(items=rows,stats=stats,issues=issues,examples=examples,roots=[str(x) for x in (PERSONAL,SHARED,CACHE,*roots)],extra=list(extra),
                 time=datetime.now().strftime('%m-%d %H:%M'))
 if __name__=='__main__':
     sys.stdout.buffer.write(json.dumps(scan(sys.argv[1:]),ensure_ascii=False).encode('utf-8'))

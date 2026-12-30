@@ -201,7 +201,7 @@ function comboSummary(ids){
 function adviceView(){
  const input='<div class="glPrompt"><textarea rows="3" maxlength="2000" id="glTopic" aria-label="创作主题" placeholder="说说你想做什么，例如把一篇心理学论文做成一分钟的亲子科普视频">'+esc(studioTopic)+'</textarea><div class="glFlow"><select id="glScene" aria-label="创作场景">'+opt('','自动识别场景',studioScene)+[...new Set([...scenes,...studio.preferences.map(x=>x.scene)])].map(x=>opt(esc(x),x,studioScene)).join('')+'</select>'+
   '<select aria-label="对话偏好" id="glMode">'+modes.map(x=>opt(x,modeLabels[x]||x+'模式',mode)).join('')+'</select><span class="push"></span>'+cmd('recommend',waiting?'正在匹配…':'推荐组合','spark','line')+cmd('handoff','复制给 Codex','copy','solid')+'</div></div>';
- let html=showTitle('创作推荐','管家 3.0 会先聊需求。视频先确认方向，再审导演稿，最后由你决定是否制作。')+input;
+ let html=showTitle('创作推荐','管家 3.1 会先聊需求。视频先确认方向，再审导演稿，最后由你决定是否制作。')+input;
  if(!advice){
    html+='<div class="glFlow glHints"><small>试一试</small>'+['亲子关系科普视频','论文答辩 PPT','旅行照片杂志海报','网页滚动动效'].map(s=>cmd('hint',s,'','tiny',s)).join('')+'</div>';
    const picks=[...new Set([...['A1','V1','ART-17_ink','VK-paper','V9','A2'].map(styleAt),...catalogue()])]

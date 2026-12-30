@@ -12,12 +12,12 @@ using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("3.1.0.0")]
 [assembly:System.Reflection.AssemblyProduct("Skill Hub")]
 
 partial class Hub:Form {
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
-    static bool verify, mini;
+    static bool verify, smoke, mini;
     static readonly string profile = Path.Combine(root,"data");
     readonly WebView2 web = new WebView2();
     readonly JavaScriptSerializer json = new JavaScriptSerializer {MaxJsonLength=16000000};
@@ -31,9 +31,9 @@ partial class Hub:Form {
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls,string title);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,int msg,int a,int b);
-    const string title = "Skill Hub 3.0  ·  技能管理中心";
+    const string title = "Skill Hub 3.1  ·  技能管理中心";
     [STAThread] static int Main(string[] args) {
-        verify=args.Contains("--verify"); mini=args.Contains("--mini");
+        smoke=args.Contains("--smoke"); verify=smoke||args.Contains("--verify"); mini=args.Contains("--mini");
         if(!verify&&args.Length==2&&args[0]=="--studio")firstView=args[1];
         try {
             SetProcessDpiAwarenessContext(new IntPtr(-4));
@@ -145,6 +145,7 @@ partial class Hub:Form {
             case "prefs":
                 try{SyncPrefs(s);}catch(Exception ex){Send(new{type="notice",message="本地同步失败，请检查文件权限。"+ex.Message});}
                 break;
+            case "maintenance":if(!verify)await Maintain(s);break;
             case "studio":await StudioRequest(s);break;
             case "ready":loaded=true;ShowRequested();break;
             case "scan":
@@ -157,7 +158,7 @@ partial class Hub:Form {
                     if(bootstrapData!=null && bootstrapRoots==s){
                         var warm=bootstrapData;
                         bootstrapData=null;bootstrapRoots=null;
-                        Send(new {type="data",data=warm,verify=verify});
+                        Send(new {type="data",data=warm,verify=verify,prefsJson=ReadPrefs()});
                         break;
                     }
                     var input=json.Serialize(new{op="scan",extra=paths});
@@ -171,7 +172,7 @@ partial class Hub:Form {
                         break;
                     }
                     bootstrapData=null;bootstrapRoots=null;
-                    Send(new {type="data",data=mapped,verify=verify});
+                    Send(new {type="data",data=mapped,verify=verify,prefsJson=ReadPrefs()});
                 }finally{busy=false;}
                 break;
             case "dock":DockRight(!docked);break;
@@ -188,7 +189,7 @@ partial class Hub:Form {
                     if(save.ShowDialog(this)==DialogResult.OK){File.WriteAllText(save.FileName,s);Send(new {type="saved"});}
                 }break;
             case "test":
-                if(verify)await Test();break;
+                if(smoke){if(!loaded)Environment.ExitCode=1;Close();}else if(verify)await Test();break;
             }
         } catch(Exception ex){
             if(verify){Error(ex);Close();}else Send(new {type="error",message=ex.Message});
@@ -216,6 +217,12 @@ partial class Hub:Form {
             !value.ContainsKey("passed") || !Boolean.TrueString.Equals(Convert.ToString(value["passed"])))
             Environment.ExitCode=1;
         await Preview("release");
+        await core.ExecuteScriptAsync("go('all')");
+        await Preview("library");
+        await core.ExecuteScriptAsync("showWelcome()");
+        await Preview("welcome");
+        await core.ExecuteScriptAsync("pop.close();Object.assign(upkeep,{message:'',latest:'',available:false,backups:[],listed:false});showMaintenance()");
+        await Preview("maintenance");
         Close();
     }
 }

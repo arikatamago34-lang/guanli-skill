@@ -16,3 +16,12 @@ SkillHub/WebView2.*.txt
 .env.*
 .vscode/
 .idea/
+
+SkillHub/welcome.png
+SkillHub/maintenance.png
+SkillHub/manager/
+SkillHub/ui/examples/
+guanli-skill/scripts/hub.path
+guanli-skill/scripts/python.txt
+backups/
+SkillHub/library.png

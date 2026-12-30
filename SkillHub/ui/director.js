@@ -307,7 +307,7 @@ const directorUI = (()=>{
    if(e.target.id==='dVersions')action('history',e.target.value).catch(err=>{render();toast(err.message)});
  });
  window.addEventListener('focus',()=>{if(page==='director'&&!pop.open&&!pendingSave)list(true)});
- return {render,open,action,snapshot:()=>structuredClone(current())};
+ return {render,open,action,snapshot:()=>structuredClone(current()),hasUnsaved:()=>dirty||pendingSave};
 })();
 function renderDirector(reset=false){directorUI.render(reset)}
 function openDirector(id=''){return directorUI.open(id)}

@@ -86,6 +86,12 @@ partial class Hub {
             yield return configured.Trim().Trim('"');
             yield break;
         }
+        string hint=Path.Combine(root,"manager","python.txt");
+        if(File.Exists(hint)){
+            string known=File.ReadAllText(hint).Trim();
+            if(AbsoluteFile(known) && Path.GetFileName(known).Equals("python.exe",StringComparison.OrdinalIgnoreCase))
+                yield return known;
+        }
         string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string user=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         foreach(string prefix in new[]{Path.Combine(local,@"Programs\Python"),

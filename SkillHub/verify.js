@@ -7,6 +7,28 @@ async function verifyRelease(){
    assert(field,sel);field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));
  };
  try{
+   // Exercise onboarding with the isolated WebView profile on every run.
+   if(!pop.open)showWelcome();
+   assert($('guide')&&pop.open&&$('guide').textContent.includes('Skill Hub'),'guide');
+   assert($('guide').scrollWidth<=$('guide').clientWidth,'guide width');
+   action('start','studio');
+   assert(page==='studio'&&!pop.open,'guide opens creative workspace');
+   action('settings');
+   pop.querySelector('[data-act="welcome"]').click();
+   assert($('guide')&&pop.open,'reopen guide');
+   action('start','all');
+   const initialUpkeep={...upkeep};
+   action('maintenance');
+   assert($('upkeep').textContent.includes('3.1.0'),'maintenance version');
+   // Simulate responses only. Never start a real maintenance job in a test.
+   upkeep.current='check';
+   maintenanceReply({action:'check',ok:true,latest:'3.2.0',available:true,message:'有更新'});
+   assert(!!$('upkeep').querySelector('[data-val="update"]'),'update offered');
+   upkeep.current='list';
+   maintenanceReply({action:'list',ok:true,backups:['测试备份.zip']});
+   assert($('backupName').value==='测试备份.zip','restore choices');
+   Object.assign(upkeep,initialUpkeep);
+   pop.close();
    await refreshStudio();
    const before=JSON.stringify(studio.selection);
    go('all');assert($('results').textContent.trim().length,'empty state');
@@ -50,6 +72,6 @@ async function verifyRelease(){
    assert($('advice').value.includes(one.id)&&$('advice').value.includes('不授权'),'handoff');
    pop.close();$('toast').textContent='';
    assert(before===JSON.stringify(studio.selection),'global selection');
-   return {passed:true,skills:rows.length,modes:modes.length,shots:last.shots.length,version:last.version};
+   return {passed:true,guide:true,maintenanceUI:true,skills:rows.length,modes:modes.length,shots:last.shots.length,version:last.version};
  }catch(e){return {passed:false,error:e.stack}}
 }

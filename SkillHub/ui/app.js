@@ -33,10 +33,11 @@ const categories={
 const sources={all:'全部来源',personal:'个人技能',shared:'共享技能',system:'系统目录',plugin:'插件缓存',archive:'仅发现文件'};
 const homeOrder=['sci-skills-paper-presentation','scenes-gathered-zine-v1-3','officecli-data-dashboard','design-taste-frontend','vibe-knowledge','gsap-scrolltrigger','scientific-writing','ink-wash-poster','morph-ppt-3d'];
 const prefsKey='hub.v1';
-let prefs=JSON.parse(localStorage.getItem(prefsKey)||'null')||{fav:[],groups:[],recent:[],notes:{},extra:[],custom:{}};
+let prefs=startupPrefs();
 prefs.tags??={};
 let db={items:[],stats:{},issues:[]},rows=[],picked=[],page='all',cat='',src='all',sort='default',side=false,hot=false,loading=true,timer,copying=null,shown=[],draft='';
 function save(){
+ if(profileSyncBlocked){toast('偏好文件有误，尚未写入。请恢复备份或导入有效偏好。');return}
  const snapshot=JSON.stringify(prefs);
  localStorage.setItem(prefsKey,snapshot);
  send('prefs',snapshot);
@@ -200,7 +201,7 @@ function nav(){
  ${Object.keys(categories).filter(c=>rows.some(x=>x.c===c)).map(c=>`<button data-act="cat" data-val="${c}" class="${cat===c?'active':''}">${icon(categories[c])}${c}</button>`).join('')}
  <div class="heading">我的分类${prefs.groups.length?button('group','','plus','','','新建分类'):''}</div>
  ${prefs.groups.map((g,i)=>item('g'+i,g.name,'folder',length(g.ids))).join('')||button('group','新建分类','plus')}
- </div><div class="navend">${button('settings','扫描与设置','sliders')}</div>`;
+ </div><div class="navend">${button('maintenance','更新与备份','archive')}${button('settings','扫描与设置','sliders')}</div>`;
  $('nav').querySelector('.navlist').scrollTop=old;
  $('bar').innerHTML=(opened?button('back','返回','back','return'):button('menu','','side','','','显示或隐藏导航'));
  $('tools').innerHTML=button('refresh','','refresh','','','重新扫描')+button('dock',side?'完整窗口':'置顶侧栏','side','dock','',hot?'切换窗口  Ctrl + Alt + K':'切换窗口')+(side?button('hide','','close','','隐藏到托盘'):'');
@@ -325,7 +326,7 @@ function render(reset=false){
  inspectorActions();
 }
 function modal(title,body){
- pop.classList.remove('imageViewer','glDetail');
+ pop.classList.remove('imageViewer','glDetail','welcome');
  if(pop.contains($('toast')))document.body.append($('toast'));
  pop.innerHTML=`<div class="flex top"><h2>${esc(title)}</h2><span class="push"></span>${button('close','','close','','','关闭')}</div>`+body;
  if(!pop.open)pop.showModal();
@@ -367,7 +368,8 @@ function basket(){
 }
 function settings(){
  const s=db.stats;
- modal('扫描与设置',`<p>扫描仅在本机进行。启动时自动更新，也可手动刷新。文件可读不代表当前会话已加载或运行成功。</p>
+ modal('扫描与设置',`<div class="row wrap">${button('welcome','使用向导','spark','line')}${button('maintenance','更新与备份','archive','line')}<small class="push">v${hubVersion}</small></div>
+ <p>扫描仅在本机进行。启动时自动更新，也可手动刷新。文件可读不代表当前会话已加载或运行成功。</p>
  <div class="panel"><b>${rows.length} 个条目 · ${s.verified||0} / ${s.links||0} 个联接可读</b><p>合并了 ${s.merged||0} 个相同路径，另有 ${s.other||0} 个同名文件归入详情。插件缓存可能尚未启用。</p></div>
  <h3>默认扫描目录</h3>${(db.roots||[]).map(r=>'<div><code>'+esc(r)+'</code></div>').join('')}
  <h3>附加目录</h3>${prefs.extra.map((r,i)=>`<div class="row"><code>${esc(r)}</code>${button('removeDir','移除','','push',i)}</div>`).join('')}
@@ -412,6 +414,10 @@ function action(a,v){
  }
  case 'dock':case 'hide':case 'folder':send(a);break;
  case 'settings':settings();break;
+ case 'welcome':showWelcome();break;
+ case 'start':startUsing(v);break;
+ case 'maintenance':showMaintenance();break;
+ case 'maintain':maintenanceAction(v);break;
  case 'refresh':scan();break;
  case 'removeDir':prefs.extra.splice(i,1);save();scan();break;
  case 'export':send('export',JSON.stringify(prefs,null,2));break;
@@ -470,7 +476,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='draft'){draft=e.target.value;$('preview').textContent=instructions()}
  if(e.target.id==='notes'){prefs.notes[inspectedId]=e.target.value;save();annotationPreview();$('saveState').textContent='已保存'}
 });
-pop.addEventListener('close',()=>{if(pop.open)return;if(pop.contains($('toast')))document.body.append($('toast'));pop.classList.remove('imageViewer');pop.replaceChildren()});
+pop.addEventListener('close',()=>{if(pop.open)return;if(pop.contains($('toast')))document.body.append($('toast'));pop.classList.remove('imageViewer','welcome');pop.replaceChildren()});
 function validPrefs(v){
  const strings=a=>Array.isArray(a)&&a.every(x=>typeof x==='string');
  const dict=o=>o&&typeof o==='object'&&!Array.isArray(o);
@@ -485,7 +491,7 @@ document.addEventListener('change',async e=>{
  try{
  const v=JSON.parse(await el.files[0].text());
  if(!validPrefs(v))throw Error();
- if(confirm('确认用这份备份替换当前偏好及附加目录？')){dismissInspector();v.tags??={};localStorage.setItem(prefsKey,JSON.stringify(v));prefs=v;save();go('all');scan()}
+ if(confirm('确认用这份备份替换当前偏好及附加目录？')){dismissInspector();v.tags??={};prefs=v;profileSyncBlocked=false;save();go('all');scan()}
  }catch{toast('无法导入，请确认文件是有效的 Skill Hub 备份')}
  }
 });
@@ -503,16 +509,20 @@ document.addEventListener('keydown',e=>{
 });
 host.addEventListener('message',e=>{
  const m=e.data;
+ if(m.type==='maintenance'){maintenanceReply(m);return}
  if(m.type==='studio'){finishRequest(m);return}
  if(m.type==='openStudio'){openStudio(m.request).catch(err=>toast(err.message));return}
  if(m.type==='notice'){toast(m.message);return}
  if(m.type==='mode'){side=m.side;hot=m.hot;nav()}
  if(m.type==='focus'&&!pop.open&&!inspectedId)q.focus();
  if(m.type==='data'){
+ if(restoreStartupPrefs(m.prefsJson))return;
  if(pop.open)pop.close();
  const previous=rows.length;
  load(JSON.parse(m.data));
  save();refreshStudio();send('ready');
+ if(welcomePending&&!side)showWelcome();
+ welcomePending=false;
  if(previous)toast('已刷新 · '+rows.length+' 个条目');
  if(m.verify)send('test');
  }
@@ -523,6 +533,7 @@ host.addEventListener('message',e=>{
  }
  if(m.type==='error'){loading=false;nav();modal('操作未完成','<p>'+esc(m.message)+'</p>'+button('refresh','重新扫描','refresh','line'))}
 });
+shapes.archive='M3 4h18v4H3zM5 8v12h14V8M10 12h4';
 $('lens').innerHTML=icon('lens',20);
 
 nav();send('scan',JSON.stringify(prefs.extra));
