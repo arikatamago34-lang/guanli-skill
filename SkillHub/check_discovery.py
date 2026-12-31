@@ -108,9 +108,11 @@ def check(cwd, name):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cwd', type=Path, default=Path.cwd())
-    parser.add_argument('--name', choices=['guanli-skill', 'apple-design'], default='guanli-skill')
+    parser.add_argument('--name', default='guanli-skill')
     args = parser.parse_args()
     try:
+        if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}', args.name):
+            raise ValueError('技能名称无效')
         result = check(args.cwd.resolve(strict=True), args.name)
     except (RuntimeError, OSError, ValueError, KeyError, TypeError) as exc:
         result = dict(name=args.name, passed=False,

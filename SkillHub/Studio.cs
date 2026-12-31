@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.Core;
 
 partial class Hub {
     static string firstView;
-    static readonly string[] studioViews={"studio","styles","code","mg","art","saved","preferences","history","director"};
+    static readonly string[] studioViews={"discover","studio","styles","code","mg","art","saved","preferences","history","director"};
     bool loaded;
     bool pickerActive;
     readonly Dictionary<string,string> code=new Dictionary<string,string>(), mg=new Dictionary<string,string>();
@@ -137,7 +137,7 @@ partial class Hub {
             var bytes=Encoding.UTF8.GetBytes(raw);
             p.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
             p.StandardInput.Close();
-            if(!p.WaitForExit(90000)){p.Kill();throw new TimeoutException("本机读取超时，请检查目录。");}
+            if(!p.WaitForExit(raw.Contains("\"discover\"")?230000:90000)){p.Kill();throw new TimeoutException("操作超时，请刷新列表并检查网络或目录。");}
             if(p.ExitCode!=0)throw new Exception(error.Result.Trim());
             return output.Result;
         }
@@ -224,7 +224,18 @@ partial class Hub {
                 Send(new{type="studio",rid,data=true});
                 return;
             }
-            if(!new[]{"state","select","save","delete","advise","boardList","boardGet","boardSave","shortlist"}.Contains(op))throw new Exception("无法识别请求");
+            if(op=="visitResource"){
+                var input=json.Serialize(new{op="discover",action="visit",id=(string)req["id"],field=(string)req["field"]});
+                var link=await Task.Run(()=>RunRequest(input));
+                var dest=json.Deserialize<Dictionary<string,string>>(link)["url"];
+                Uri uri;
+                if(!Uri.TryCreate(dest,UriKind.Absolute,out uri)||uri.Scheme!=Uri.UriSchemeHttps||uri.UserInfo.Length>0)
+                    throw new Exception("链接无效");
+                if(!verify)Process.Start(new ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});
+                Send(new{type="studio",rid,data=true});
+                return;
+            }
+            if(!new[]{"discover","state","select","save","delete","advise","boardList","boardGet","boardSave","shortlist"}.Contains(op))throw new Exception("无法识别请求");
             var result=await Task.Run(()=>RunRequest(raw));
             Send(new{type="studio",rid,data=json.DeserializeObject(result)});
         }catch(Exception ex){Send(new{type="studio",rid,error=ex.Message});}

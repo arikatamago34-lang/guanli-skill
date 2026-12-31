@@ -21,7 +21,7 @@ const rowName=id=>byId(id)?.title||id;
 function requestStudio(op,payload={}){
  const rid=String(++requestNumber);
  return new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>{pending.delete(rid);reject(Error('本地请求超时，请重新打开'))},op==='original'?7200000:95000);
+   const timeout=setTimeout(()=>{pending.delete(rid);reject(Error('本地请求超时，请重新打开'))},op==='original'?7200000:op==='discover'?240000:95000);
    pending.set(rid,{resolve,reject,timeout});
    send('studio',JSON.stringify({...payload,op,rid}));
  });
@@ -95,7 +95,10 @@ async function openStudio(r){
  await refreshStudio();
  if(pop.open)pop.close();
  clearFilters();
- if(r.view==='director'){
+ if(r.view==='discover'){
+   await openDiscovery(r.query||'search');
+   if(r.nonce)send('viewReady',r.nonce);
+ }else if(r.view==='director'){
    try{
      await openDirector(r.query||'');
      const ok=page==='director'&&(!r.query||directorSnapshot()?.id===r.query);
@@ -219,7 +222,10 @@ function adviceBody(){
  if(advice.preferences.length)html+='<p class="glSub">已参考 '+esc(advice.preferences.map(x=>x.scene).join('、'))+' 偏好</p>';
  html+=advice.plans.map((p,i)=>'<article class="glPlan"><div class="glFlow"><h3>'+esc(p.name)+'</h3><small>投入'+esc(p.cost)+'</small>'+(i===0?'<span class="glBadge">首选</span>':'')+'<span class="push"></span>'+cmd('plan','选用','plus','line',i)+cmd('savePlan','保存','','tiny',i)+'</div>'+skillChips(p.skills)+'<p>'+esc(p.steps)+'</p><p class="glIdea">'+esc(p.idea)+'</p></article>').join('');
  if(!advice.plans.length)html+='<p class="glPlan">没有足够匹配的完整组合。可以补充交付形式或受众，也可以复制给 Codex 继续分析。</p>';
+ if(advice.gaps?.length||advice.plans.length<2||advice.visual&&!advice.styles.length&&!advice.pages?.length)
+   html+='<article class="glPlan"><div class="glFlow"><strong>扩充本机资源</strong><span class="push"></span>'+button('find-studio','按用途去 GitHub 查找','compass','line')+'</div><p class="glIdea">仅发送通用关键词。查看来源和依赖后，再决定是否安装。</p></article>';
  if(advice.styles.length)html+='<h2 class="glHeading">风格参考<span class="push"></span>'+cmd('suggested','展开挑选','next','tiny')+'</h2><div class="glGrid">'+advice.styles.map(i=>styleAt(i.id)).filter(Boolean).map(styleCard).join('')+'</div>';
+ if(advice.pages?.length)html+='<h2 class="glHeading">本地网页示例</h2><div class="glGrid">'+advice.pages.map(i=>styleAt(i.id)).filter(Boolean).map(styleCard).join('')+'</div>';
  if(advice.forgotten)html+='<h2 class="glHeading">还可以试试</h2><div class="glPlan">'+skillChips([advice.forgotten.id])+'<p>'+esc(advice.forgotten.why)+'</p></div>';
  if(advice.candidates.length)html+='<details><summary>查看 '+advice.candidates.length+' 个候选和入口状态</summary>'+advice.candidates.map(r=>'<div class="glFlow">'+cmd('inspect',r.title,'','tiny',r.id)+'<small>'+esc(r.why+' · '+r.status)+'</small></div>').join('')+'</details>';
  return html;
@@ -330,7 +336,7 @@ async function studioAction(a,v){
  case 'related':case 'source':dismissInspector();clearFilters();styleSource=v;newFilteredList();break;
  case 'art':clearFilters();sectionFilter='艺术史样片';newFilteredList();break;
  case 'original':if(pop.open)pop.close();await originalPage(v);break;
- case 'page':if(confirm('使用默认浏览器打开这个技能自带的本机网页？'))await requestStudio('page',{id:v});break;
+ case 'page':if(confirm('本机网页可能运行第三方脚本并访问网络。确认信任来源并用默认浏览器打开？'))await requestStudio('page',{id:v});break;
  case 'all':clearFilters();newFilteredList();break;
  case 'visual':mediaOnly=!mediaOnly;cap=36;render(true);break;
  case 'chosen':{

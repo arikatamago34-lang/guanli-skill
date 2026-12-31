@@ -101,6 +101,7 @@ def scan(extra=()):
         for here,dirs,files in os.walk(root,onerror=lambda exc:warn(exc.filename,exc)):
             path=Path(here)
             dirs[:]=sorted(d for d in dirs if d.casefold() not in SKIP and
+                not re.search(r'-[a-f0-9]{16}$',d) and
                 (not d.startswith('.') or d=='.agents') and not (path/d).is_junction()
                 and not (path/d).is_symlink() and len(path.relative_to(root).parts)<12)
             if 'SKILL.md' in files: add(path,'archive')

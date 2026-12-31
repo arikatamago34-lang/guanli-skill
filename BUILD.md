@@ -15,10 +15,15 @@
 python -I -B -X utf8 .\test_maintenance.py
 python -I -B -X utf8 .\SkillHub\test_director.py
 python -I -B -X utf8 .\SkillHub\test_portable.py
+python -I -B -X utf8 .\SkillHub\test_github_public.py
+python -I -B -X utf8 .\SkillHub\test_resource_store.py
+python -I -B -X utf8 .\SkillHub\test_discovery.py
 $trial = Start-Process -FilePath .\SkillHub\SkillHub.exe -ArgumentList '--verify' -PassThru -Wait -WindowStyle Hidden
 $trial.ExitCode
 Get-Content .\SkillHub\verify.log -Encoding UTF8
 ```
+
+4.0 的离线测试覆盖公开检索、版本检查、空库、安装确认、分类、同步和移除恢复。联接测试需 Windows 用户有权在临时目录创建目录联接。桌面验收还覆盖技能发现六个页面和视频查询前的文章提示。
 
 桌面验收需要已登录的 Windows 图形会话。退出码为 0 且报告中 `passed` 为 true 时通过。测试使用单独的 `data/test-guanli` 和 `data/test-view`，会留下测试项目和文章、分镜、技能库、欢迎页、维护页的截图。如要测试独立空库，应在隔离用户下运行。不要公开未经检查的截图和日志。
 
@@ -30,6 +35,10 @@ python -I -B -X utf8 .\guanli-skill\scripts\guanli.py preview '知识短片' --l
 ```
 
 桌面自检覆盖视频选题首次进入和切换主题、十种偏好的对话请求、纯文章保存、逐镜对应原文和历史版本恢复。推荐命令对视频默认返回 articleRequired。只有已在对话确认全文时才加 --after-article，参数只作用于本次查询。测试通过表示工作台和本地接口正常，不代表已运行真实模型对话。
+
+## 空库联网验收
+
+只在独立测试用户下执行。在没有第三方技能和样片的初始状态确认 `status`。先验证未定稿的视频不会联网，模拟全文确认后运行 `recommend '科普视频' --after-article --discover`。检查返回的真实仓库和固定版本，分别选一项正式技能和一项带网页的素材。加入清单，验证不带同意标志的安装会被拒绝。核对并批准测试对象后，确认 `discover state`、技能查询、风格页、桌面扫描与新 Codex 进程的识别结果。不要在验收中执行外部脚本。
 
 ## 发布文件
 

@@ -34,13 +34,13 @@ HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 HUB_FILES = (
     "SkillHub.exe Microsoft.Web.WebView2.Core.dll Microsoft.Web.WebView2.WinForms.dll "
     "WebView2Loader.dll WebView2.LICENSE.txt WebView2.NOTICE.txt "
-    "bridge.py director.py recommend.py scan.py styles.py check_discovery.py verify.js 使用说明.md "
+    "bridge.py discovery.py github_public.py resource_store.py director.py recommend.py scan.py styles.py check_discovery.py verify.js 使用说明.md "
     "art.json curated.json office.json other.json plugins.json science.json special.json tools.json web.json "
     "ui/app.js ui/director.css ui/director.js ui/examples.js ui/families.js ui/index.html "
     "ui/inspector.css ui/inspector.js ui/overview.js ui/studio.css ui/studio.js ui/style.css "
-    "ui/setup.js ui/setup.css"
+    "ui/setup.js ui/setup.css ui/discovery.js ui/discovery.css"
 ).split()
-SKILL_FILES = "SKILL.md agents/openai.yaml references/article.md references/director.md references/records.md scripts/guanli.py".split()
+SKILL_FILES = "SKILL.md agents/openai.yaml references/article.md references/discovery.md references/director.md references/records.md scripts/guanli.py".split()
 TOOLS = ("install.py", "maintenance.py", "v3-files.json")
 
 
@@ -405,7 +405,7 @@ def manage(args):
 
 
 def main():
-    parser=argparse.ArgumentParser(description="Skill Hub 3.2 安装与维护")
+    parser=argparse.ArgumentParser(description="Skill Hub 4.0 安装与维护")
     parser.add_argument("action",nargs="?",default="install",
                         choices=["install","backup","restore","check","list","update","uninstall"])
     parser.add_argument("--target",type=Path)

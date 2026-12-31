@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly:System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("4.0.0.0")]
 [assembly:System.Reflection.AssemblyProduct("Skill Hub")]
 
 partial class Hub:Form {
@@ -31,7 +31,7 @@ partial class Hub:Form {
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindow(string cls,string title);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd,int msg,int a,int b);
-    const string title = "Skill Hub 3.2  ·  技能管理中心";
+    const string title = "Skill Hub 4.0  ·  技能管理中心";
     [STAThread] static int Main(string[] args) {
         smoke=args.Contains("--smoke"); verify=smoke||args.Contains("--verify"); mini=args.Contains("--mini");
         if(!verify&&args.Length==2&&args[0]=="--studio")firstView=args[1];
@@ -94,10 +94,34 @@ partial class Hub:Form {
                 core.NavigationStarting+=(a,b)=>{if(b.Uri!=origin+"index.html") b.Cancel=true;};
                 core.NewWindowRequested+=(a,b)=>b.Handled=true;
                 core.WebMessageReceived+=Receive;
+                if(!verify)WatchResources();
                 core.Navigate(origin+"index.html");
             } catch(Exception ex){Error(ex);Close();}
         };
         FormClosed+=(s,e)=>{if(hot)UnregisterHotKey(Handle,11);if(tray!=null)tray.Dispose();};
+    }
+    // Poll for atomic changes made by the CLI, without running any downloaded code.
+    void WatchResources(){
+        var timer=new System.Windows.Forms.Timer{Interval=1400};
+        var marker=Path.Combine(studioFolder,"resources.json");
+        var queue=Path.Combine(studioFolder,"discovery.json");
+        var lastQueue=File.GetLastWriteTimeUtc(queue);
+        var last=File.GetLastWriteTimeUtc(marker);
+        timer.Tick+=(s,e)=>{
+            if(!loaded||busy)return;
+            var stamp=File.GetLastWriteTimeUtc(marker);
+            var changed=File.GetLastWriteTimeUtc(queue);
+            if(stamp==last){
+                if(changed!=lastQueue)Send(new{type="queueChanged"});
+                lastQueue=changed;
+                return;
+            }
+            lastQueue=changed;
+            last=stamp;
+            Send(new{type="resourceChanged"});
+        };
+        FormClosed+=(s,e)=>timer.Dispose();
+        timer.Start();
     }
     double ScaleFactor(){using(var g=CreateGraphics())return g.DpiX/96.0;}
     void Reveal(bool side){
@@ -221,6 +245,10 @@ partial class Hub:Form {
         await Preview("article");
         await core.ExecuteScriptAsync("go('all')");
         await Preview("library");
+        await core.ExecuteScriptAsync("openDiscovery('search')");
+        await Task.Delay(1300);
+        await Preview("discover");
+        await core.ExecuteScriptAsync("go('all')");
         await core.ExecuteScriptAsync("showWelcome()");
         await Preview("welcome");
         await core.ExecuteScriptAsync("pop.close();Object.assign(upkeep,{message:'',latest:'',available:false,backups:[],listed:false});showMaintenance()");

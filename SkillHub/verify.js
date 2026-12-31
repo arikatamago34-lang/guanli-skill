@@ -19,10 +19,10 @@ async function verifyRelease(){
    action('start','all');
    const initialUpkeep={...upkeep};
    action('maintenance');
-   assert($('upkeep').textContent.includes('3.2.0'),'maintenance version');
+   assert($('upkeep').textContent.includes('4.0.0'),'maintenance version');
    // Simulate responses only. Never start a real maintenance job in a test.
    upkeep.current='check';
-   maintenanceReply({action:'check',ok:true,latest:'3.3.0',available:true,message:'有更新'});
+   maintenanceReply({action:'check',ok:true,latest:'4.1.0',available:true,message:'有更新'});
    assert(!!$('upkeep').querySelector('[data-val="update"]'),'update offered');
    upkeep.current='list';
    maintenanceReply({action:'list',ok:true,backups:['测试备份.zip']});
@@ -30,6 +30,18 @@ async function verifyRelease(){
    Object.assign(upkeep,initialUpkeep);
    pop.close();
    await refreshStudio();
+   await openDiscovery('search');
+   assert($('discovery')&&$('findQuery')&&$('findRepo'),'discovery');
+   await discoveryAction('settings');
+   assert(pop.open&&$('findProfile')&&$('findWeekly'),'privacy controls');
+   pop.close();
+   for(const tab of ['history','queue','media','updates','topic']){
+     await discoveryAction('tab',tab);
+     assert($('discovery')&&$('discovery').textContent.trim(),'discovery '+tab);
+   }
+   set('#findQuery','直接做一个视频');
+   await discoveryAction('search');
+   assert($('discovery').textContent.includes('全文')||$('discovery').textContent.includes('文章'),'video before search');
    const before=JSON.stringify(studio.selection);
    go('all');assert($('results').textContent.trim().length,'empty state');
    go('styles');assert($('results').textContent.trim().length,'gallery');
@@ -100,6 +112,6 @@ async function verifyRelease(){
    assert($('advice').value.includes(one.id)&&$('advice').value.includes('不授权'),'handoff');
    pop.close();$('toast').textContent='';
    assert(before===JSON.stringify(studio.selection),'global selection');
-   return {passed:true,article:true,guide:true,maintenanceUI:true,skills:rows.length,modes:modes.length,shots:last.shots.length,version:last.version};
+   return {passed:true,discovery:true,article:true,guide:true,maintenanceUI:true,skills:rows.length,modes:modes.length,shots:last.shots.length,version:last.version};
  }catch(e){return {passed:false,error:e.stack}}
 }

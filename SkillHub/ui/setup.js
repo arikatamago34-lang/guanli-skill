@@ -1,6 +1,6 @@
 'use strict';
 
-const hubVersion='3.2.0';
+const hubVersion='4.0.0';
 let welcomePending=false, profileReceived=false, profileSyncBlocked=false;
 
 function startupPrefs(){

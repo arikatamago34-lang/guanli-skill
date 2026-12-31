@@ -12,6 +12,7 @@ SkillHub/build/
 *.pdb
 SkillHub/release.png
 SkillHub/article.png
+SkillHub/discover.png
 SkillHub/WebView2.*.txt
 .env
 .env.*

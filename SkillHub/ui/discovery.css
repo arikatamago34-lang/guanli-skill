@@ -1,0 +1,91 @@
+/* The discovery center shares the desktop theme, including pinned and dark views. */
+#discovery{padding-bottom:24px;overflow-wrap:anywhere}
+#discovery .toolbar{margin-bottom:19px}
+.findTabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--fill-2);border-radius:14px;margin-bottom:22px}
+.findTabs button{flex:auto;gap:6px;min-height:35px;font-size:.86rem;color:var(--label-2);padding-inline:10px}
+.findTabs button[aria-pressed=true]{background:var(--bg-cell);color:var(--label);box-shadow:0 1px 3px #0002;font-weight:600}
+.findTabs b,.findTag{border-radius:8px;font-size:.75rem;color:var(--accent-text);background:var(--selection);padding:2px 7px;font-weight:500}
+.findTabs b{background:var(--accent-fill);color:white;line-height:1.4}
+.findPanel,.findList,.findBlank{border-radius:18px;background:var(--bg-cell);box-shadow:var(--shadow);margin:0 0 16px}
+.findPanel{padding:20px 22px}
+.findPanel h2,.findHeader{font-size:1.08rem;font-weight:640}
+.findPanel p,.findMain p,.findHint,.findBlank p,#findSettings p{line-height:1.72;color:var(--label-2);margin:6px 0}
+.findHeader{display:flex;align-items:baseline;flex-wrap:wrap;margin:24px 0 12px;gap:10px}
+.findHeader small{font-weight:400}
+.findTop,.findRow,.findInput,.findPicks,.findBatch,.findLinks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.findTop{gap:13px}
+.findTop>div{flex:1 1 220px}
+.findTop small{display:block;margin-top:4px}
+.findInput{margin:14px 0 10px}
+.findInput input,.findInput textarea{background:var(--bg-grouped);border:1px solid var(--border);border-radius:11px;flex:1 1 220px;min-width:0;max-width:100%;padding:11px 14px;line-height:1.6}
+.findInput textarea{flex-basis:100%;font-size:.94rem}
+.findInput textarea+button{margin-left:auto}
+.findInput #findPath{flex-basis:140px;flex-grow:.45}
+.findInput :is(button,select){min-height:39px}
+.findPicks{gap:2px}
+.findPicks small{margin-right:7px}
+.findPicks button,.findLinks button,.findBatch button.tiny{font-size:.81rem;color:var(--accent-text)}
+.findPicks button{padding:4px 9px}
+.findList{padding:0 20px}
+.findRow{align-items:flex-start;gap:13px;padding:20px 0}
+.findRow+.findRow{border-top:1px solid var(--border)}
+.findRow input[type=checkbox]{flex:none;accent-color:var(--accent);margin:4px 0;width:18px;height:18px}
+.findBadge{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px;color:#fff;box-shadow:inset 0 1px 2px #ffffff42,0 2px 4px #08225016;background:linear-gradient(155deg,#459cff,#1466dd)}
+.findBadge.find-topic{background:linear-gradient(150deg,#9e83fa,#6646d2)}
+.findBadge.find-tool{background:linear-gradient(150deg,#687f9a,#334766)}
+.findBadge.find-media{background:linear-gradient(150deg,#ee9583,#dc533c)}
+.findBadge.find-link{background:linear-gradient(150deg,#36b9ae,#008d7e)}
+.findMain{flex:1 1 270px;min-width:0}
+.findMain h3{font-size:1rem;margin-bottom:3px}
+.findMain details{margin-top:10px}
+.findMain summary{font-size:.84rem;color:var(--accent-text)}
+.findMain .findWhy{color:var(--accent-text);font-size:.82rem}
+.findOrigin,.findOrigin code{font-size:.79rem;color:var(--label-2)}
+.findOrigin code{display:block;user-select:all;margin:2px 0 7px}
+.findLinks{margin-top:5px;margin-left:-8px;gap:3px}
+.findLinks .findDanger{color:var(--red-fill)}
+.findRow>.line{margin-left:auto}
+.findBatch{margin-top:18px}
+.findHint{margin-bottom:12px;font-size:.83rem}
+.findBlank{padding:46px 20px;text-align:center}
+.findBlank .icon{margin:auto;color:var(--accent-text)}
+.findBlank h3{margin:12px 0 3px;font-size:1rem}
+.findBlank .line{margin-top:8px}
+.findFacts{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:12px 0;font-size:.84rem}
+.findFacts dt{color:var(--label-2)}
+.findFacts dd{margin:0;line-height:1.65}
+.findConfirm{background:var(--bg-grouped);padding:14px;border-radius:12px;margin:12px 0}
+.findConfirm h3{margin-top:0}
+#findSettings label,#findAdd label{margin:14px 0 0;gap:10px}
+#findSettings small{display:block;margin:8px 0}
+.findMessage,.findProgress{color:var(--accent-text);background:var(--selection);border-radius:12px;padding:10px 15px;margin:12px 0}
+.findProgress{display:flex;align-items:center;gap:9px}
+.findProgress::before{content:'';display:block;height:13px;width:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:findSpin 1s linear infinite}
+@keyframes findSpin{to{transform:rotate(360deg)}}
+.findMessage.findCaution{background:color-mix(in srgb,#e58b14 12%,var(--bg-cell))}
+#discovery .findCaution,#findConfirm .findCaution{color:color-mix(in srgb,#be7514 67%,var(--label))}
+@media(prefers-reduced-motion:reduce){.findProgress::before{animation:none}}
+@container(max-width:760px){
+ .findTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .findTabs button{padding-inline:2px;font-size:.8rem}
+ .findRow{gap:10px}
+ .findMain{flex-basis:190px}
+}
+@container(max-width:470px){
+ .findTabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+ .findPanel{padding:15px}
+ .findTop{gap:10px}
+ .findTop>div{flex-basis:150px}
+ .findInput{gap:7px}
+ .findInput #findPath,.findInput input{flex-basis:100%;flex-grow:1}
+ .findInput button{margin-left:auto}
+ .findList{padding:0 13px}
+ .findBadge{width:34px;height:34px;border-radius:10px}
+ .findBlank{padding:26px 15px}
+ .findRow{padding:14px 0}
+ .findMain{flex-basis:160px}
+ .findMain p{font-size:.85rem}
+ .findBatch{gap:5px}
+ .findBatch .solid{margin-left:auto}
+ .findOrigin code{font-size:.74rem}
+}

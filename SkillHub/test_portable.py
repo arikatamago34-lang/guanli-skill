@@ -86,12 +86,12 @@ class PortableTest(unittest.TestCase):
         shutil.copyfile(source, path)
         hub = self.root/'SkillHub'
         hub.mkdir()
-        for name in ('bridge.py','recommend.py','scan.py','styles.py','director.py'):
+        for name in ('bridge.py','recommend.py','scan.py','styles.py','director.py','discovery.py','github_public.py','resource_store.py'):
             shutil.copyfile(HERE/name,hub/name)
         result = subprocess.run([sys.executable,'-I','-B','-X','utf8',str(path),'status'],
                                 cwd=self.root, env=env, capture_output=True, check=True, timeout=30)
         data = json.loads(result.stdout)
-        self.assertEqual(data['version'], '3.2')
+        self.assertEqual(data['version'], '4.0')
         self.assertTrue(hub.samefile(data['home']))
         self.assertEqual(data['skills'], 0)
 

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Guanli Skill 3.2 · 技能管家"
-  short_description: "视频先在当前对话讨论完整文章，全文定稿后再选导演方案、风格和分镜"
-  default_prompt: "请用 $guanli-skill，先核对我的想法与作品形式并等我回答。做视频时，请当前对话的 GPT 先和我讨论完整文章，等我确认全文后再讨论导演、技能组合和样片。另经我同意再写导演稿，审稿后单独决定是否制作。"
+  display_name: "Guanli Skill 4.0 · 技能管家"
+  short_description: "视频先讨论全文，按需查找 GitHub 技能和样例，经你同意后安装并同步"
+  default_prompt: "请用 $guanli-skill，先核对我的想法与作品形式并等我回答。做视频时，请当前对话的 GPT 先和我讨论完整文章，等我确认全文后再讨论导演、技能组合和样片。进入推荐阶段后若本机资源不足，请主动查找 GitHub，等我核对并明确同意后再安装。另经我同意再写导演稿，审稿后单独决定是否制作。"

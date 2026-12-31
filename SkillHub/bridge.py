@@ -20,6 +20,7 @@ from scan import scan
 from styles import build_styles, rank_styles
 from recommend import recommend, suite_id, _intent
 import director
+import discovery
 
 STORE = BASE/'data'/'guanli'
 GROUPS = ('recipes', 'preferences', 'history')
@@ -124,7 +125,15 @@ def prefs():
 
 def library(extra=None,styles=True):
     data=scan(prefs().get('extra',[]) if extra is None else extra)
-    if styles: data['styles']=build_styles(data['items'])
+    try:
+        records=discovery.resources.records(STORE)
+    except (OSError,ValueError,KeyError,TypeError) as e:
+        records=[]
+        data['issues'].append(dict(path='资源记录',message='请核对发现中心记录。'+str(e)))
+    discovery.enrich(data['items'],records)
+    if styles:
+        data['styles']=build_styles(data['items'])
+        discovery.media(data['styles'],records)
     return data
 
 def find_ids(seq,lookup):
@@ -211,8 +220,13 @@ def advise(data, query, scene='', limit=10, config=None):
     result['styles']=[]
     if result['visual'] or re.search(r'演示|答辩|汇报|图解|样片|风格|配图|界面|幻灯|ppt|morph',query,re.I):
         result['styles']=shortlist(data,query,domain)['items']
+    pages=[s for s in data['styles'] if s.get('available') and s['series']=='GitHub 素材' and media_kind(s)=='页面']
+    matches=rank_styles(pages,query,4)
+    matches.extend(s for s in pages if domain in s['tags'] and s not in matches)
+    result['pages']=[compact(s) for s in matches[:4]]
     result['counts']={'skills':len(data['items']),'styles':sum(x['available'] for x in data['styles']),'issues':len(data['issues'])}
     result['hubSynced']=bool(config)
+    result['gaps']=discovery.gaps(result,query)
     return result
 
 def recommend_for_topic(query, scene='', limit=10, extra=None, after_article=False):
@@ -228,6 +242,7 @@ def recommend_for_topic(query, scene='', limit=10, extra=None, after_article=Fal
 
 def desktop(req):
     op=req['op']
+    if op=='discover':return discovery.dispatch(req,sys.modules[__name__])
     if op in ('boardList','boardGet','boardSave'): return director.dispatch(req,STORE)
     if op=='shortlist': return shortlist(library(req.get('extra')),field(req,'query',3000,True),field(req,'scene',60))
     if op=='scan': return library(req.get('extra',[]))
@@ -241,10 +256,12 @@ def args_parser():
     p=argparse.ArgumentParser(description='Skill Hub 本机技能管家')
     items=p.add_subparsers(dest='op',required=True)
     director.add_args(items)
+    discovery.add_args(items)
     items.add_parser('status')
     for op in ('recommend','styles','search'):
         a=items.add_parser(op)
         if op=='recommend':
+            a.add_argument('--discover',action='store_true',help='缺少适用技能或样例时，仅用通用关键词搜索公开 GitHub')
             a.add_argument('--after-article',action='store_true',help='仅在当前对话确认全文后，查询本次改编建议')
         a.add_argument('query',nargs='?' if op=='styles' else None,default='')
         a.add_argument('--limit',type=int,default=6 if op=='styles' else 10)
@@ -258,7 +275,7 @@ def args_parser():
     a.add_argument('--list-only',action='store_true')
     a.add_argument('--paths',action='store_true')
     a=items.add_parser('open')
-    a.add_argument('view',choices=['studio','styles','code','mg','art','saved','preferences','history','director'])
+    a.add_argument('view',choices=['discover','studio','styles','code','mg','art','saved','preferences','history','director'])
     a.add_argument('query',nargs='?',default='')
     a.add_argument('--ids',nargs='+',default=[])
     a=items.add_parser('select')
@@ -324,11 +341,15 @@ def open_view(view,query='',ids=()):
 def command(args):
     req=vars(args).copy()
     op=req['op']
+    if op=='discover':return discovery.dispatch(req,sys.modules[__name__])
     if op=='board': return director.dispatch(req,STORE)
     limit=max(1,min(req.get('limit',10),50))
     query=req.get('query','')
     if op=='recommend':
-        return recommend_for_topic(field(req,'query',3000,True),args.scene,limit,after_article=args.after_article)
+        result=recommend_for_topic(field(req,'query',3000,True),args.scene,limit,after_article=args.after_article)
+        if args.discover and result.get('gaps'):
+            result['discovery']=discovery.suggest(result,query,args.after_article,sys.modules[__name__])
+        return result
     if op=='preview':
         result=shortlist(library(),field(req,'query',3000,True),args.scene,limit,args.paths)
         if args.list_only: return result
@@ -353,7 +374,7 @@ def command(args):
     rows=d['items']
     items=d.get('styles',[])
     if op=='status':
-        return dict(home=str(BASE),version='3.2',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
+        return dict(home=str(BASE),version='4.0',hubSynced=bool(prefs()),skills=len(rows),sources=dict(Counter(r['source'] for r in rows)),
                     links=d['stats'],issues=d['issues'][:10],styles=sum(x['available'] for x in items),
                     images=sum(bool(x['image']) for x in items),videos=sum(x['video'].lower().endswith(('.mp4','.webm')) for x in items),
                     selection=len(s['selection']),records={k:len(s[k]) for k in GROUPS},revision=s['revision'])
